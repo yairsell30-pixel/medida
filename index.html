@@ -106,6 +106,20 @@
       flex-wrap: wrap;
     }
     .student-item.locked { opacity: 0.6; }
+    .student-item.finished {
+      opacity: 0.72;
+      border-color: rgba(0, 212, 160, 0.35);
+      background: #0d1626;
+    }
+    .finish-badge {
+      background: rgba(0, 212, 160, 0.14);
+      color: var(--accent);
+      border-radius: 6px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-weight: 800;
+      margin-right: 4px;
+    }
     .student-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
     .student-name { font-weight: 700; font-size: 15px; }
     .grade-pill {
@@ -220,6 +234,7 @@
         <div class="row" style="margin-top:10px;">
           <button class="btn-secondary" onclick="cancelActiveTest()">חזור למסך הראשי</button>
           <button class="btn-primary" style="background:#38bdf8; color:#082f49;" onclick="finishActiveTest()">סיום מבדק</button>
+          <button id="undo-btn" class="btn-secondary" style="width:100%; margin-top:8px; display:none;" onclick="undoLastAction()">↩ בטל פעולה אחרונה</button>
         </div>
       </div>
       <div id="active-students-list"></div>
@@ -831,6 +846,7 @@
       date: new Date().toLocaleDateString('he-IL'), results
     };
     resetStopwatch();
+    undoStack = [];
     persist();
     closeModal('modal-new-test');
     renderMeasure();
@@ -847,18 +863,62 @@
     switchTab('measure');
   }
 
-  function recordLap(studentId) {
+ function renderActiveStudents() {
     const t = state.activeTest;
-    const r = t.results.find(x => x.studentId === studentId);
-    if (!r || (r.status !== 'פעיל' && r.status !== 'השלמה')) return;
-    r.laps += 1;
-    r.lastTimeMs = getCurMs();
-    r.value = (t.metric === 'run_200_m' || t.metric === 'run_400_m')
-      ? (r.lastTimeMs / 1000).toFixed(1)
-      : formatMinSec(r.lastTimeMs);
-    if (TABLES[t.metric]) r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
-    persist();
-    renderActiveStudents();
+    const wrap = document.getElementById('active-students-list');
+    const target = t.targetLaps || 0;
+
+    const sorted = [...t.results].sort((a, b) => {
+      if (t.type === 'timed') {
+        const aDone = target > 0 && a.laps >= target;
+        const bDone = target > 0 && b.laps >= target;
+        if (aDone !== bDone) return aDone ? 1 : -1;
+        if (aDone && bDone) return (a.lastTimeMs || Infinity) - (b.lastTimeMs || Infinity);
+        if (b.laps !== a.laps) return b.laps - a.laps;
+        return (a.lastTimeMs || Infinity) - (b.lastTimeMs || Infinity);
+      }
+      return 0;
+    });
+
+    wrap.innerHTML = sorted.map(r => {
+      const isDone = t.type === 'timed' && target > 0 && r.laps >= target;
+      const canMeasure = (r.status === 'פעיל' || r.status === 'השלמה') && !isDone;
+      const statusCls = r.status === 'פעיל' ? 'status-active' : (r.status === 'השלמה' ? 'status-makeup' : 'status-other');
+      const placeholder = (TABLES[t.metric]?.isTime) ? 'ד:ש' : 'תוצאה';
+      return `
+        <div class="student-item ${isDone ? 'finished' : (canMeasure ? '' : 'locked')}">
+          <div class="student-info">
+            <button type="button" class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                    data-sid="${r.studentId}"
+                    onclick="toggleActiveGender(this.dataset.sid)">${r.gender === 'M' ? '♂' : '♀'}</button>
+            <div>
+              <div class="student-name">
+                ${r.name}
+                ${isDone ? `<span class="finish-badge">זמן סופי: ${r.value}</span>` : ''}
+                ${r.grade ? `<span class="grade-pill">${r.grade}</span>` : ''}
+              </div>
+              <div class="muted">${t.type === 'timed'
+                ? (isDone ? `סיים (${r.laps}/${target} הקפות)` : (r.laps ? `${r.laps}${target ? '/' + target : ''} הקפות • ${r.value}` : (r.value ? `תוצאה: ${r.value}` : 'טרם החל')))
+                : (r.value ? `תוצאה: ${r.value}` : 'לא הוזן')}</div>
+            </div>
+          </div>
+          <div class="lap-controls">
+            <select class="status-select ${statusCls}" onchange="changeStatus('${r.studentId}', this.value)">
+              <option value="פעיל" ${r.status === 'פעיל' ? 'selected' : ''}>פעיל</option>
+              <option value="השלמה" ${r.status === 'השלמה' ? 'selected' : ''}>השלמה</option>
+              <option value="פצוע" ${r.status === 'פצוע' ? 'selected' : ''}>פצוע</option>
+              <option value="חסר" ${r.status === 'חסר' ? 'selected' : ''}>חסר</option>
+              <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
+            </select>
+            ${t.type === 'timed'
+              ? `<button class="lap-btn" ${canMeasure ? '' : 'disabled'} onclick="recordLap('${r.studentId}')">${isDone ? 'סיים ✓' : `+1 (${r.laps})`}</button>`
+              : `<input class="count-input" placeholder="${placeholder}" ${(r.status === 'פעיל' || r.status === 'השלמה') ? '' : 'disabled'} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
+            }
+          </div>
+        </div>`;
+    }).join('');
+    syncUndoBtn();
+  }
   }
 
   function updateManualValue(studentId, val) {
@@ -957,15 +1017,17 @@
     }
   }
 
-  function finishActiveTest() {
+ function finishActiveTest() {
     if (!state.activeTest) return;
     resetStopwatch();
+    undoStack = [];
     const idx = state.tests.findIndex(t => t.id === state.activeTest.id);
     if (idx >= 0) state.tests[idx] = state.activeTest;
     else state.tests.unshift(state.activeTest);
     state.activeTest = null;
     persist();
     switchTab('measure');
+  }
   }
 
   function cancelActiveTest() {
