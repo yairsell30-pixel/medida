@@ -265,6 +265,32 @@
     </div>
     <div id="grades-groups"></div>
   </section>
+  <section id="screen-tables" class="screen">
+    <div class="card">
+      <h3 style="margin-bottom:8px;">טבלאות הישגים (ז'-י"ב)</h3>
+      <div class="row">
+        <div>
+          <label>מגדר</label>
+          <select id="tbl-gender" onchange="renderTables()">
+            <option value="M">♂ בנים</option>
+            <option value="F">♀ בנות</option>
+          </select>
+        </div>
+        <div>
+          <label>שכבת גיל</label>
+          <select id="tbl-grade" onchange="renderTables()">
+            <option value="ז'">כיתה ז'</option>
+            <option value="ח'">כיתה ח'</option>
+            <option value="ט'" selected>כיתה ט'</option>
+            <option value="י'">כיתה י'</option>
+            <option value="יא'">כיתה יא'</option>
+            <option value="יב'">כיתה יב'</option>
+          </select>
+        </div>
+      </div>
+    </div>
+    <div id="tables-output"></div>
+  </section>
 </main>
 
 <nav class="bottom-nav">
@@ -272,6 +298,7 @@
   <button class="nav-btn" data-tab="classes" onclick="switchTab('classes')"><span class="ico">👥</span><span>כיתות</span></button>
   <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span class="ico">🕒</span><span>היסטוריה</span></button>
   <button class="nav-btn" data-tab="grades" onclick="switchTab('grades')"><span class="ico">📋</span><span>ציונים</span></button>
+  <button class="nav-btn" data-tab="tables" onclick="switchTab('tables')"><span class="ico">📊</span><span>טבלאות</span></button>
 </nav>
 
 <div id="modal-new-test" class="modal-backdrop">
@@ -669,6 +696,7 @@
     if (tab === 'classes') renderClasses();
     if (tab === 'history') renderHistory();
     if (tab === 'grades') renderGrades();
+    if (tab === 'tables') renderTables();
   }
 
   // --- Sync new students into ALL existing tests & active test for that class ---
@@ -1034,7 +1062,70 @@
     a.download = 'medida_grades_7_12.csv';
     a.click();
   }
+const METRIC_LABELS = {
+    run_200_m: "ריצת 200 מ' (שניות)",
+    run_400_m: "ריצת 400 מ' (שניות)",
+    run_1000_m: "ריצת 1000 מ' (ד:ש)",
+    run_2000: "ריצת 2000 מ' (ד:ש)",
+    run_1500_f: "ריצת 1500 מ' (ד:ש)",
+    walk_2000_f: "הליכה 2000 מ' (ד:ש)",
+    sit_ups: "בטן (כמות)",
+    pull_ups: "מתח (בנים: חזרות / בנות: שניות)",
+    cubes: "קוביות (שניות)",
+    long_jump: "קפיצה למרחק (מטרים)",
+    plank: "בטן סטטי (ד:ש)",
+    push_ups_f: "שכיבות סמיכה (כמות)",
+    rope_f: "קפיצה בדלגית (כמות)",
+    cooper_f: "קופר (הקפות)",
+    beeps_f: "ביפים 16 מ' (חזרות)"
+  };
 
+  function formatThreshold(val, isTime) {
+    if (!isTime) return val;
+    const m = Math.floor(val / 60);
+    const s = Math.round(val % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  function renderTables() {
+    const gender = document.getElementById('tbl-gender').value;
+    const grade = document.getElementById('tbl-grade').value;
+    const band = GRADE_TO_BAND[grade] || '9-10';
+    const wrap = document.getElementById('tables-output');
+
+    const html = Object.entries(TABLES).map(([key, def]) => {
+      const byGender = def[gender];
+      if (!byGender) return '';
+      const rows = byGender[grade] || byGender[band];
+      if (!rows) return '';
+
+      const body = rows.map(([score, thr]) => `
+        <tr>
+          <td style="padding:6px 10px; font-weight:800; color:var(--accent);">${score}</td>
+          <td style="padding:6px 10px; font-variant-numeric:tabular-nums;">${formatThreshold(thr, def.isTime)}</td>
+        </tr>
+      `).join('');
+
+      return `
+        <div class="card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <h4>${METRIC_LABELS[key] || key}</h4>
+            <span class="badge">${gender === 'M' ? 'בנים' : 'בנות'} • כיתה ${grade}</span>
+          </div>
+          <table style="width:100%; border-collapse:collapse; text-align:right; font-size:14px;">
+            <thead>
+              <tr style="border-bottom:1px solid var(--border); color:var(--muted);">
+                <th style="padding:6px 10px;">ציון</th>
+                <th style="padding:6px 10px;">נדרש</th>
+              </tr>
+            </thead>
+            <tbody>${body}</tbody>
+          </table>
+        </div>`;
+    }).filter(Boolean).join('');
+
+    wrap.innerHTML = html || '<div class="card muted">אין טבלאות מוגדרות לשילוב זה.</div>';
+  }
   // Init
   syncWhistleUI();
   syncStopwatchUI();
