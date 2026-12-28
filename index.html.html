@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>מדידה - מבדקי חנ"ג (ז'-י"ב)</title>
+<link rel="manifest" href="manifest.json">
+  <style>
+    :root {
+      --bg: #070d19;
+      --card: #111b2e;
+      --card-2: #18253d;
+      --accent: #00d4a0;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --danger: #ef4444;
+      --boy: #38bdf8;
+      --boy-bg: rgba(56, 189, 248, 0.16);
+      --girl: #f472b6;
+      --girl-bg: rgba(244, 114, 182, 0.16);
+      --border: rgba(255, 255, 255, 0.08);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding-bottom: 92px;
+      min-height: 100vh;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: rgba(7, 13, 25, 0.94);
+      backdrop-filter: blur(10px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px;
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 10px;
+      background: var(--accent); color: #052e23;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 800; font-size: 17px;
+    }
+    .brand h1 { font-size: 17px; line-height: 1.1; }
+    .brand small { color: var(--muted); font-size: 11px; }
+    .top-tools { display: flex; gap: 6px; align-items: center; }
+    .btn-pill {
+      border: none; border-radius: 999px; padding: 7px 11px;
+      font-weight: 700; font-size: 12px; cursor: pointer;
+    }
+    .btn-whistle { background: #eab308; color: #1e1b04; }
+    .btn-whistle.muted-state { background: #334155; color: #94a3b8; }
+    .btn-timer { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
+    .btn-icon {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 999px;
+      width: 32px; height: 32px; cursor: pointer; font-size: 14px;
+    }
+
+    main { padding: 14px; max-width: 680px; margin: 0 auto; }
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px; margin-bottom: 12px;
+    }
+    .btn-primary {
+      width: 100%; background: var(--accent); color: #052e23;
+      border: none; border-radius: 12px; padding: 14px;
+      font-size: 16px; font-weight: 800; cursor: pointer;
+    }
+    .btn-secondary {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 14px; font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    input, select, textarea {
+      width: 100%; background: var(--bg); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 10px 12px; font-size: 15px; outline: none;
+    }
+    input:focus, select:focus { border-color: var(--accent); }
+    .row { display: flex; gap: 10px; }
+    .row > * { flex: 1; }
+
+    .gender-btn {
+      border: 1px solid transparent; border-radius: 999px;
+      padding: 4px 10px; font-size: 12px; font-weight: 700;
+      cursor: pointer; white-space: nowrap;
+    }
+    .gender-m { background: var(--boy-bg); color: var(--boy); border-color: rgba(56,189,248,0.4); }
+    .gender-f { background: var(--girl-bg); color: var(--girl); border-color: rgba(244,114,182,0.4); }
+
+    .student-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+      display: flex; align-items: center; justify-content: space-between; gap: 8px;
+      flex-wrap: wrap;
+    }
+    .student-item.locked { opacity: 0.6; }
+    .student-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
+    .student-name { font-weight: 700; font-size: 15px; }
+    .grade-pill {
+      background: rgba(0, 212, 160, 0.16); color: var(--accent);
+      border: 1px solid rgba(0, 212, 160, 0.4);
+      border-radius: 8px; padding: 2px 8px; font-size: 12px; font-weight: 800;
+    }
+    .status-select { width: auto; padding: 4px 8px; font-size: 12px; border-radius: 8px; font-weight: 700; }
+    .status-active { color: #34d399; border-color: rgba(52,211,153,0.4); }
+    .status-makeup { color: #60a5fa; border-color: rgba(96,165,250,0.4); }
+    .status-other { color: #fbbf24; border-color: rgba(251,191,36,0.4); }
+
+    .lap-controls { display: flex; align-items: center; gap: 6px; }
+    .lap-btn {
+      background: var(--accent); color: #052e23; border: none;
+      border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 15px; cursor: pointer;
+    }
+    .lap-btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
+    .count-input { width: 88px; text-align: center; font-weight: 800; padding: 8px; }
+
+    .stopwatch-box {
+      text-align: center; padding: 14px; background: var(--card);
+      border: 1px solid var(--border); border-radius: 14px; margin-bottom: 12px;
+    }
+    .stopwatch-time { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
+
+    .class-group-header {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; font-weight: 800; font-size: 16px;
+    }
+    .class-group-body { display: none; padding: 0 4px 8px; }
+    .class-group-body.open { display: block; }
+    .test-item {
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 12px; margin-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    }
+
+    nav.bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+      background: #0b1324; border-top: 1px solid var(--border);
+      display: flex; justify-content: space-around;
+      padding: 8px 4px max(14px, env(safe-area-inset-bottom));
+    }
+    .nav-btn {
+      background: none; border: none; color: var(--muted);
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      font-size: 12px; font-weight: 700; cursor: pointer; padding: 4px 12px;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .nav-btn span.ico { font-size: 18px; }
+
+    .modal-backdrop {
+      display: none; position: fixed; inset: 0; z-index: 50;
+      background: rgba(0,0,0,0.75); align-items: center; justify-content: center; padding: 16px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 16px; padding: 18px; width: 100%; max-width: 440px;
+      max-height: 90vh; overflow-y: auto;
+    }
+    .muted { color: var(--muted); font-size: 13px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-icon">⏱</div>
+    <div>
+      <h1>מדידה</h1>
+      <small>מבדקי חנ"ג • ז'-י"ב</small>
+    </div>
+  </div>
+  <div class="top-tools">
+    <button class="btn-pill btn-timer" onclick="openFreeTimer()">טיימר חופשי</button>
+    <button class="btn-pill btn-whistle" id="whistle-btn" onclick="playWhistle()">משרוקית</button>
+    <button class="btn-icon" id="whistle-mute-btn" title="הפעל/בטל משרוקית" onclick="toggleWhistleMute()">🔊</button>
+  </div>
+</header>
+
+<main>
+  <section id="screen-measure" class="screen active">
+    <div id="measure-home">
+      <button class="btn-primary" onclick="openNewTestModal()">+ מבדק חדש</button>
+      <div class="card" style="margin-top: 14px;">
+        <h3 style="margin-bottom: 8px;">מבדקים אחרונים</h3>
+        <div id="recent-tests-list" class="muted">עדיין לא נוצרו מבדקים. לחץ על "+ מבדק חדש" כדי להתחיל.</div>
+      </div>
+    </div>
+
+    <div id="measure-active" style="display:none;">
+      <div class="stopwatch-box">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span id="active-test-title" style="font-weight:800;"></span>
+          <span id="active-test-meta" class="badge"></span>
+        </div>
+        <div id="stopwatch-area">
+          <div class="stopwatch-time" id="sw-display">00:00.0</div>
+          <div class="row" style="margin-top:10px;">
+            <button class="btn-primary" id="sw-toggle-btn" onclick="toggleStopwatch()">התחל</button>
+            <button class="btn-secondary" onclick="resetStopwatch()">אפס</button>
+          </div>
+        </div>
+        <div id="untimed-banner" style="display:none; padding:6px 0; color:var(--accent); font-weight:700;">
+          מבדק הזנה ידנית — הציון מחושב אוטומטית לפי מגדר ושכבת גיל
+        </div>
+        <div class="row" style="margin-top:10px;">
+          <button class="btn-secondary" onclick="cancelActiveTest()">חזור למסך הראשי</button>
+          <button class="btn-primary" style="background:#38bdf8; color:#082f49;" onclick="finishActiveTest()">סיום מבדק</button>
+        </div>
+      </div>
+      <div id="active-students-list"></div>
+    </div>
+  </section>
+
+  <section id="screen-classes" class="screen">
+    <div class="card">
+      <h3>ניהול כיתות ותלמידים (ז'-י"ב)</h3>
+      <div class="row">
+        <div>
+          <label>שם הכיתה (למשל ט'8)</label>
+          <input id="new-class-name" placeholder="למשל: ט'8" />
+        </div>
+        <div>
+          <label>שכבת גיל</label>
+          <select id="new-class-grade">
+            <option value="ז'">כיתה ז'</option>
+            <option value="ח'">כיתה ח'</option>
+            <option value="ט'" selected>כיתה ט'</option>
+            <option value="י'">כיתה י'</option>
+            <option value="יא'">כיתה יא'</option>
+            <option value="יב'">כיתה יב'</option>
+          </select>
+        </div>
+      </div>
+      <label>שמות תלמידים (שם בכל שורה או מופרד בפסיק)</label>
+      <textarea id="new-class-students" rows="4" placeholder="נועה לוי&#10;דניאל כהן&#10;איתי מזרחי"></textarea>
+      <button class="btn-primary" style="margin-top:10px;" onclick="saveClass()">שמור כיתה וסנכרן למבדקים</button>
+    </div>
+    <div id="classes-list"></div>
+  </section>
+
+  <section id="screen-history" class="screen">
+    <h3 style="margin-bottom:10px;">היסטוריה לפי כיתה</h3>
+    <div id="history-groups"></div>
+  </section>
+
+  <section id="screen-grades" class="screen">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+      <h3>ציונים ועריכה לפי כיתה</h3>
+      <button class="btn-secondary" onclick="exportAllCSV()">ייצוא CSV</button>
+    </div>
+    <div id="grades-groups"></div>
+  </section>
+</main>
+
+<nav class="bottom-nav">
+  <button class="nav-btn active" data-tab="measure" onclick="switchTab('measure')"><span class="ico">⏱</span><span>מדידה</span></button>
+  <button class="nav-btn" data-tab="classes" onclick="switchTab('classes')"><span class="ico">👥</span><span>כיתות</span></button>
+  <button class="nav-btn" data-tab="history" onclick="switchTab('history')"><span class="ico">🕒</span><span>היסטוריה</span></button>
+  <button class="nav-btn" data-tab="grades" onclick="switchTab('grades')"><span class="ico">📋</span><span>ציונים</span></button>
+</nav>
+
+<div id="modal-new-test" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">יצירת מבדק חדש</h3>
+    <label>בחר כיתה (ז'-י"ב)</label>
+    <select id="nt-class"></select>
+    <label>מבדק לחישוב ציון אוטומטי (בנים/בנות)</label>
+    <select id="nt-metric" onchange="onMetricChange()">
+      <option value="custom_timed">מבדק זמן והקפות כללי (ללא טבלה)</option>
+      <option value="custom_untimed">מבדק ידני כללי (ללא טבלה)</option>
+      <optgroup label="ריצות בנים ובנות (ז'-יב')">
+        <option value="run_2000">ריצת 2000 מ' (בנים: ד:ש / בנות ט'-יב': ד:ש)</option>
+        <option value="run_1000_m">ריצת 1000 מ' - בנים (זמן ד:ש)</option>
+        <option value="run_400_m">ריצת 400 מ' - בנים (שניות)</option>
+        <option value="run_200_m">ריצת 200 מ' - בנים (שניות)</option>
+        <option value="run_1500_f">ריצת 1500 מ' - בנות ז'-ט' (זמן ד:ש)</option>
+        <option value="walk_2000_f">הליכה 2000 מ' - בנות חט"ע (זמן ד:ש)</option>
+      </optgroup>
+      <optgroup label="כוח, מהירות וקפיצה (בנים ובנות)">
+        <option value="sit_ups">בטן (כמות)</option>
+        <option value="pull_ups">מתח (בנים: חזרות / בנות: שניות)</option>
+        <option value="cubes">קוביות (זמן בשניות)</option>
+        <option value="long_jump">קפיצה למרחק (מטרים, למשל 2.25)</option>
+        <option value="plank">בטן סטטי על האמות (ד:ש - יא'-יב')</option>
+      </optgroup>
+      <optgroup label="מבדקים נוספים לבנות">
+        <option value="push_ups_f">שכיבות סמיכה - בנות (כמות)</option>
+        <option value="rope_f">קפיצה בדלגית - בנות (כמות)</option>
+        <option value="cooper_f">קופר - בנות (הקפות)</option>
+        <option value="beeps_f">ביפים 16 מ' - בנות (חזרות)</option>
+      </optgroup>
+    </select>
+    <label>שם תצוגה למבדק</label>
+    <input id="nt-name" placeholder="למשל: ריצת 2000 מחצית א'" />
+    <div id="nt-target-wrap" style="display:none;">
+      <label>מספר הקפות יעד (למיון דינאמי)</label>
+      <input id="nt-target" type="number" min="1" value="5" />
+    </div>
+    <div class="row" style="margin-top:16px;">
+      <button class="btn-secondary" onclick="closeModal('modal-new-test')">ביטול</button>
+      <button class="btn-primary" onclick="startNewTest()">התחל מבדק</button>
+    </div>
+  </div>
+</div>
+
+<div id="modal-free-timer" class="modal-backdrop">
+  <div class="modal" style="text-align:center;">
+    <h3>טיימר חופשי</h3>
+    <div class="stopwatch-time" id="ft-display" style="margin:14px 0;">00:00.0</div>
+    <div class="row">
+      <button class="btn-primary" id="ft-toggle" onclick="toggleFreeTimer()">התחל</button>
+      <button class="btn-secondary" onclick="resetFreeTimer()">אפס</button>
+    </div>
+    <button class="btn-secondary" style="width:100%; margin-top:12px;" onclick="closeModal('modal-free-timer')">סגור</button>
+  </div>
+</div>
+
+<script>
+  const GRADE_TO_BAND = {
+    "ז'": '7-8', "ח'": '7-8',
+    "ט'": '9-10', "י'": '9-10',
+    "יא'": '11-12', "יב'": '11-12'
+  };
+
+  // --- Achievement Tables (ז'-י"ב בלבד, כולל כל ריצות הבנים מ-school_running_grading_tables.xlsx) ---
+  const TABLES = {
+    run_200_m: {
+      mode: 'low',
+      M: {
+        "ז'":  [[100,36],[95,38],[90,41],[85,44],[80,47],[75,50],[70,53],[65,56],[60,59],[55,63]],
+        "ח'":  [[100,33],[95,35],[90,38],[85,41],[80,44],[75,47],[70,50],[65,53],[60,56],[55,60]],
+        "ט'":  [[100,31],[95,33],[90,35],[85,38],[80,41],[75,44],[70,47],[65,50],[60,53],[55,56]],
+        "י'":  [[100,29],[95,31],[90,33],[85,35],[80,38],[75,41],[70,44],[65,47],[60,50],[55,54]],
+        "יא'": [[100,28],[95,30],[90,32],[85,34],[80,36],[75,39],[70,42],[65,45],[60,48],[55,52]],
+        "יב'": [[100,27],[95,29],[90,31],[85,33],[80,35],[75,37],[70,40],[65,43],[60,46],[55,50]]
+      }
+    },
+    run_400_m: {
+      mode: 'low',
+      M: {
+        "ז'":  [[100,78],[95,83],[90,89],[85,96],[80,104],[75,113],[70,123],[65,134],[60,146],[55,160]],
+        "ח'":  [[100,73],[95,78],[90,83],[85,89],[80,96],[75,104],[70,113],[65,123],[60,134],[55,146]],
+        "ט'":  [[100,69],[95,73],[90,78],[85,83],[80,89],[75,96],[70,104],[65,113],[60,123],[55,135]],
+        "י'":  [[100,66],[95,70],[90,74],[85,79],[80,84],[75,90],[70,97],[65,105],[60,114],[55,125]],
+        "יא'": [[100,64],[95,68],[90,72],[85,76],[80,81],[75,86],[70,92],[65,99],[60,107],[55,116]],
+        "יב'": [[100,62],[95,65],[90,69],[85,73],[80,77],[75,82],[70,87],[65,93],[60,100],[55,110]]
+      }
+    },
+    run_1000_m: {
+      mode: 'low', isTime: true,
+      M: {
+        "ז'":  [[100,250],[95,272],[90,294],[85,317],[80,339],[75,361],[70,383],[65,405],[60,427],[55,450]],
+        "ח'":  [[100,235],[95,256],[90,277],[85,298],[80,320],[75,341],[70,362],[65,383],[60,404],[55,425]],
+        "ט'":  [[100,225],[95,244],[90,264],[85,283],[80,303],[75,322],[70,342],[65,361],[60,381],[55,400]],
+        "י'":  [[100,215],[95,232],[90,249],[85,266],[80,283],[75,300],[70,317],[65,334],[60,351],[55,370]],
+        "יא'": [[100,205],[95,219],[90,234],[85,248],[80,263],[75,277],[70,292],[65,306],[60,321],[55,335]],
+        "יב'": [[100,200],[95,212],[90,225],[85,237],[80,250],[75,262],[70,275],[65,287],[60,300],[55,315]]
+      }
+    },
+    run_2000: {
+      mode: 'low', isTime: true,
+      M: {
+        "ז'":  [[100,535],[95,579],[90,623],[85,667],[80,711],[75,755],[70,799],[65,843],[60,887],[55,930]],
+        "ח'":  [[100,510],[95,552],[90,594],[85,636],[80,678],[75,720],[70,762],[65,804],[60,846],[55,890]],
+        "ט'":  [[100,485],[95,526],[90,567],[85,608],[80,649],[75,690],[70,731],[65,772],[60,813],[55,855]],
+        "י'":  [[100,460],[95,498],[90,536],[85,574],[80,612],[75,650],[70,688],[65,726],[60,764],[55,805]],
+        "יא'": [[100,445],[95,480],[90,515],[85,550],[80,585],[75,620],[70,655],[65,690],[60,725],[55,760]],
+        "יב'": [[100,435],[95,467],[90,498],[85,530],[80,561],[75,593],[70,625],[65,656],[60,688],[55,720]]
+      },
+      F: {
+        '9-10': [[100,570],[95,600],[90,630],[85,660],[80,720],[75,780],[70,840],[65,900],[60,945],[55,990],[50,1020],[45,1050],[40,1080]],
+        '11-12':[[100,555],[95,600],[90,645],[85,690],[80,735],[75,780],[70,825],[65,870],[60,915],[55,960],[50,1005],[45,1050],[40,1095]]
+      }
+    },
+    run_1500_f: {
+      mode: 'low', isTime: true,
+      F: {
+        '7-8':  [[100,435],[95,460],[90,480],[85,525],[80,555],[75,600],[70,660],[65,690],[60,720],[55,750],[50,765],[45,780],[40,795]],
+        '9-10': [[100,420],[95,435],[90,460],[85,480],[80,525],[75,555],[70,600],[65,660],[60,690],[55,720],[50,750],[45,765],[40,780]]
+      }
+    },
+    walk_2000_f: {
+      mode: 'low', isTime: true,
+      F: {
+        '9-10': [[100,720],[97,750],[94,780],[90,810],[87,840],[85,870],[82,900],[80,930],[78,960],[75,990],[73,1020],[70,1050],[67,1080],[63,1110],[60,1140],[57,1170],[55,1200],[50,1500],[45,1800],[40,2100]],
+        '11-12':[[100,720],[97,750],[94,780],[90,810],[87,840],[85,870],[82,900],[80,930],[78,960],[75,990],[73,1020],[70,1050],[67,1080],[63,1110],[60,1140],[57,1170],[55,1200],[50,1500],[45,1800],[40,2100]]
+      }
+    },
+    sit_ups: {
+      mode: 'high',
+      M: {
+        '7-8':  [[100,80],[95,75],[90,70],[85,65],[80,60],[75,55],[70,50],[65,45],[60,42],[55,40],[50,38],[45,36],[40,34]],
+        '9-10': [[100,82],[95,80],[90,75],[85,70],[80,65],[75,60],[70,55],[65,50],[60,45],[55,42],[50,40],[45,38],[40,36]],
+        '11-12':[[100,85],[95,82],[90,80],[85,75],[80,70],[75,65],[70,60],[65,55],[60,50],[55,45],[50,42],[45,40],[40,38]]
+      },
+      F: {
+        '7-8':  [[100,55],[95,52],[90,50],[85,48],[80,44],[75,40],[70,38],[65,32],[60,27],[55,25],[50,22],[45,20],[40,18]],
+        '9-10': [[100,60],[95,55],[90,52],[85,50],[80,48],[75,44],[70,40],[65,38],[60,32],[55,27],[50,25],[45,22],[40,20]],
+        '11-12':[[100,65],[95,60],[90,58],[85,55],[80,50],[75,45],[70,42],[65,38],[60,35],[55,30],[50,25],[45,20],[40,15]]
+      }
+    },
+    pull_ups: {
+      mode: 'high',
+      M: {
+        '7-8':  [[100,18],[95,16],[90,14],[85,12],[80,10],[75,8],[70,7],[65,6],[60,5],[55,4],[50,3],[45,2],[40,1]],
+        '9-10': [[100,20],[95,18],[90,16],[85,14],[80,12],[75,10],[70,8],[65,7],[60,6],[55,5],[50,4],[45,3],[40,2]],
+        '11-12':[[100,21],[95,18],[90,16],[85,13],[80,11],[75,10],[70,8],[65,7],[60,6],[55,4],[50,3],[45,2],[40,1]]
+      },
+      F: {
+        '7-8':  [[100,50],[95,45],[90,40],[85,35],[80,30],[75,20],[70,18],[65,10],[60,7],[55,6],[50,5],[45,4],[40,3]],
+        '9-10': [[100,55],[95,50],[90,45],[85,40],[80,35],[75,30],[70,20],[65,18],[60,10],[55,7],[50,6],[45,5],[40,4]],
+        '11-12':[[100,60],[95,55],[90,50],[85,45],[80,40],[75,35],[70,25],[65,20],[60,15],[55,10],[50,8],[45,6],[40,4]]
+      }
+    },
+    cubes: {
+      mode: 'low',
+      M: {
+        '7-8':  [[100,9.4],[95,9.6],[90,9.8],[85,10.0],[80,10.2],[75,10.4],[70,10.6],[65,10.8],[60,11.0],[55,11.2],[50,11.4],[45,11.6],[40,11.8]],
+        '9-10': [[100,9.2],[95,9.4],[90,9.6],[85,9.8],[80,10.0],[75,10.2],[70,10.4],[65,10.6],[60,10.8],[55,11.0],[50,11.2],[45,11.4],[40,11.6]],
+        '11-12':[[100,8.8],[95,9.0],[90,9.2],[85,9.4],[80,9.6],[75,9.8],[70,10.1],[65,10.4],[60,10.7],[55,11.0],[50,11.3],[45,11.5],[40,12.0]]
+      },
+      F: {
+        '7-8':  [[100,11.2],[95,11.6],[90,12.0],[85,12.02],[80,12.04],[75,12.06],[70,12.08],[65,13.0],[60,13.05],[55,13.1],[50,13.15],[45,13.2],[40,13.25]],
+        '9-10': [[100,10.8],[95,11.2],[90,11.6],[85,12.0],[80,12.2],[75,12.4],[70,12.6],[65,12.8],[60,13.5],[55,13.6],[50,13.7],[45,13.8],[40,13.9]],
+        '11-12':[[100,10.5],[95,10.8],[90,11.2],[85,11.6],[80,12.0],[75,12.2],[70,12.4],[65,12.6],[60,12.8],[55,13.0],[50,13.5],[45,13.6],[40,13.7]]
+      }
+    },
+    long_jump: {
+      mode: 'high',
+      M: {
+        '7-8':  [[100,2.40],[95,2.30],[90,2.25],[85,2.20],[80,2.15],[75,2.10],[70,2.00],[65,1.95],[60,1.90],[55,1.85],[50,1.80],[45,1.75],[40,1.70]],
+        '9-10': [[100,2.50],[95,2.40],[90,2.30],[85,2.25],[80,2.20],[75,2.15],[70,2.10],[65,2.00],[60,1.95],[55,1.90],[50,1.85],[45,1.80],[40,1.75]],
+        '11-12':[[100,2.85],[95,2.75],[90,2.65],[85,2.55],[80,2.44],[75,2.34],[70,2.24],[65,2.14],[60,2.04],[55,1.94],[50,1.84],[45,1.74],[40,1.64]]
+      },
+      F: {
+        '7-8':  [[100,1.90],[95,1.80],[90,1.75],[85,1.70],[80,1.65],[75,1.60],[70,1.55],[65,1.50],[60,1.45],[55,1.40],[50,1.35],[45,1.30],[40,1.25]],
+        '9-10': [[100,1.95],[95,1.90],[90,1.80],[85,1.75],[80,1.70],[75,1.65],[70,1.60],[65,1.55],[60,1.50],[55,1.45],[50,1.40],[45,1.35],[40,1.30]],
+        '11-12':[[100,2.00],[95,1.95],[90,1.90],[85,1.80],[80,1.75],[75,1.70],[70,1.65],[65,1.60],[60,1.55],[55,1.50],[50,1.45],[45,1.40],[40,1.35]]
+      }
+    },
+    plank: {
+      mode: 'high', isTime: true,
+      M: { '11-12': [[100,240],[95,220],[90,200],[85,180],[80,160],[75,140],[70,120],[65,100],[60,80],[55,60],[50,50],[45,40],[40,30]] },
+      F: { '11-12': [[100,180],[95,170],[90,160],[85,150],[80,140],[75,130],[70,120],[65,100],[60,80],[55,60],[50,50],[45,40],[40,30]] }
+    },
+    push_ups_f: {
+      mode: 'high',
+      F: {
+        '7-8':  [[100,48],[95,45],[90,40],[85,35],[80,30],[75,25],[70,20],[65,15],[60,12],[55,11],[50,10],[45,8],[40,6]],
+        '9-10': [[100,48],[95,45],[90,40],[85,35],[80,30],[75,25],[70,20],[65,15],[60,12],[55,11],[50,10],[45,8],[40,6]],
+        '11-12':[[100,48],[95,45],[90,40],[85,35],[80,30],[75,25],[70,20],[65,15],[60,12],[55,11],[50,10],[45,8],[40,6]]
+      }
+    },
+    rope_f: {
+      mode: 'high',
+      F: {
+        '7-8':  [[100,110],[95,100],[90,90],[85,80],[80,70],[75,60],[70,50],[65,40],[60,35],[55,30],[50,25]],
+        '9-10': [[100,130],[95,120],[90,110],[85,100],[80,90],[75,85],[70,80],[65,70],[60,60],[55,55],[50,50]],
+        '11-12':[[100,140],[95,130],[90,120],[85,115],[80,110],[75,105],[70,100],[65,95],[60,90],[55,85],[50,80]]
+      }
+    },
+    cooper_f: {
+      mode: 'high',
+      F: {
+        '7-8':  [[100,15],[95,14],[90,13],[85,12],[80,11],[75,10],[70,9],[65,8],[60,7],[55,6],[50,5],[45,4]],
+        '9-10': [[100,20],[95,18],[90,16],[85,15],[80,14],[75,13],[70,12],[65,11],[60,10],[55,9],[50,8],[45,7]],
+        '11-12':[[100,20],[95,18],[90,16],[85,15],[80,14],[75,13],[70,12],[65,11],[60,10],[55,9],[50,8],[45,7]]
+      }
+    },
+    beeps_f: {
+      mode: 'high',
+      F: {
+        '7-8':  [[100,9],[95,8],[90,7],[85,6],[80,5],[75,4],[70,3.5],[65,3],[60,2.5],[55,2],[50,1.5],[45,1]],
+        '9-10': [[100,10],[95,9],[90,8],[85,7],[80,6],[75,5],[70,4.5],[65,4],[60,3.5],[55,3],[50,2.5],[45,2]],
+        '11-12':[[100,11],[95,10],[90,9],[85,8],[80,7],[75,6],[70,5.5],[65,5],[60,4.5],[55,4],[50,3.5],[45,3]]
+      }
+    }
+  };
+
+  function parseValue(raw, isTime) {
+    if (raw === '' || raw === null || raw === undefined) return NaN;
+    const s = String(raw).trim();
+    if (isTime && s.includes(':')) {
+      const [m, sec] = s.split(':').map(Number);
+      if (isNaN(m) || isNaN(sec)) return NaN;
+      return m * 60 + sec;
+    }
+    return parseFloat(s.replace(',', '.'));
+  }
+
+  function calcAutoGrade(metric, gender, gradeLevel, rawVal) {
+    const def = TABLES[metric];
+    if (!def) return '';
+    const byGender = def[gender];
+    if (!byGender) return '';
+    const band = GRADE_TO_BAND[gradeLevel] || '9-10';
+    const rows = byGender[gradeLevel] || byGender[band];
+    if (!rows) return '';
+    const num = parseValue(rawVal, def.isTime);
+    if (isNaN(num)) return '';
+    for (const [score, threshold] of rows) {
+      if (def.mode === 'high' ? num >= threshold : num <= threshold) return String(score);
+    }
+    return 'נכשל';
+  }
+
+  // --- Data & Persistence ---
+  const STORAGE_KEY = 'medida_final_7_12_v1';
+  let state = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null') || {
+    classes: {
+      "ט'8": {
+        gradeLevel: "ט'",
+        students: [
+          { id: 's1', name: 'נועה לוי', gender: 'F' },
+          { id: 's2', name: 'דניאל כהן', gender: 'M' },
+          { id: 's3', name: 'איתי מזרחי', gender: 'M' },
+          { id: 's4', name: 'מאיה אברהם', gender: 'F' }
+        ]
+      }
+    },
+    tests: [],
+    activeTest: null,
+    sw: { running: false, startTime: 0, elapsed: 0 },
+    ft: { running: false, startTime: 0, elapsed: 0 },
+    whistleMuted: false
+  };
+
+  function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+
+  function syncWhistleUI() {
+    const wBtn = document.getElementById('whistle-btn');
+    const mBtn = document.getElementById('whistle-mute-btn');
+    if (state.whistleMuted) {
+      wBtn.classList.add('muted-state');
+      mBtn.textContent = '🔇';
+    } else {
+      wBtn.classList.remove('muted-state');
+      mBtn.textContent = '🔊';
+    }
+  }
+
+  function toggleWhistleMute() {
+    state.whistleMuted = !state.whistleMuted;
+    persist();
+    syncWhistleUI();
+  }
+
+  function playWhistle() {
+    if (state.whistleMuted) return;
+    try {
+      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(2800, ctx.currentTime);
+      osc.frequency.linearRampToValueAtTime(3200, ctx.currentTime + 0.12);
+      osc.frequency.linearRampToValueAtTime(2700, ctx.currentTime + 0.25);
+      gain.gain.setValueAtTime(0.35, ctx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(); osc.stop(ctx.currentTime + 0.3);
+    } catch (e) {}
+  }
+
+  // --- Persistent Background Stopwatches ---
+  let swInterval = null, ftInterval = null;
+  function ensureTimerState() {
+    if (!state.sw) state.sw = { running: false, startTime: 0, elapsed: 0 };
+    if (!state.ft) state.ft = { running: false, startTime: 0, elapsed: 0 };
+  }
+  function formatMs(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    return `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}.${Math.floor((Math.max(0, ms) % 1000) / 100)}`;
+  }
+  function formatMinSec(ms) {
+    const totalSec = Math.floor(Math.max(0, ms) / 1000);
+    return `${Math.floor(totalSec / 60)}:${String(totalSec % 60).padStart(2, '0')}`;
+  }
+  function getCurMs() {
+    ensureTimerState();
+    return state.sw.elapsed + (state.sw.running ? Date.now() - state.sw.startTime : 0);
+  }
+  function getFreeTimerMs() {
+    ensureTimerState();
+    return state.ft.elapsed + (state.ft.running ? Date.now() - state.ft.startTime : 0);
+  }
+  function syncStopwatchUI() {
+    ensureTimerState();
+    const disp = document.getElementById('sw-display');
+    const btn = document.getElementById('sw-toggle-btn');
+    if (disp) disp.textContent = formatMs(getCurMs());
+    if (btn) btn.textContent = state.sw.running ? 'עצור' : (state.sw.elapsed > 0 ? 'המשך' : 'התחל');
+    if (state.sw.running && !swInterval) {
+      swInterval = setInterval(() => {
+        const d = document.getElementById('sw-display');
+        if (d) d.textContent = formatMs(getCurMs());
+      }, 100);
+    } else if (!state.sw.running && swInterval) {
+      clearInterval(swInterval); swInterval = null;
+    }
+  }
+  function toggleStopwatch() {
+    ensureTimerState();
+    if (state.sw.running) { state.sw.elapsed += Date.now() - state.sw.startTime; state.sw.running = false; state.sw.startTime = 0; }
+    else { state.sw.startTime = Date.now(); state.sw.running = true; }
+    persist(); syncStopwatchUI();
+  }
+  function resetStopwatch() {
+    ensureTimerState();
+    clearInterval(swInterval); swInterval = null;
+    state.sw = { running: false, startTime: 0, elapsed: 0 };
+    persist(); syncStopwatchUI();
+  }
+
+  function syncFreeTimerUI() {
+    ensureTimerState();
+    const disp = document.getElementById('ft-display');
+    const btn = document.getElementById('ft-toggle');
+    if (disp) disp.textContent = formatMs(getFreeTimerMs());
+    if (btn) btn.textContent = state.ft.running ? 'עצור' : (state.ft.elapsed > 0 ? 'המשך' : 'התחל');
+    if (state.ft.running && !ftInterval) {
+      ftInterval = setInterval(() => {
+        const d = document.getElementById('ft-display');
+        if (d) d.textContent = formatMs(getFreeTimerMs());
+      }, 100);
+    } else if (!state.ft.running && ftInterval) {
+      clearInterval(ftInterval); ftInterval = null;
+    }
+  }
+  function openFreeTimer() { syncFreeTimerUI(); document.getElementById('modal-free-timer').classList.add('open'); }
+  function closeModal(id) { document.getElementById(id).classList.remove('open'); }
+  function toggleFreeTimer() {
+    ensureTimerState();
+    if (state.ft.running) { state.ft.elapsed += Date.now() - state.ft.startTime; state.ft.running = false; state.ft.startTime = 0; }
+    else { state.ft.startTime = Date.now(); state.ft.running = true; }
+    persist(); syncFreeTimerUI();
+  }
+  function resetFreeTimer() {
+    ensureTimerState();
+    clearInterval(ftInterval); ftInterval = null;
+    state.ft = { running: false, startTime: 0, elapsed: 0 };
+    persist(); syncFreeTimerUI();
+  }
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) { syncStopwatchUI(); syncFreeTimerUI(); }
+  });
+
+  // --- Navigation ---
+  function switchTab(tab) {
+    document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+    document.getElementById('screen-' + tab).classList.add('active');
+    document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+    if (tab === 'measure') renderMeasure();
+    if (tab === 'classes') renderClasses();
+    if (tab === 'history') renderHistory();
+    if (tab === 'grades') renderGrades();
+  }
+
+  // --- Sync new students into ALL existing tests & active test for that class ---
+  function syncClassStudentsToTests(className) {
+    const cls = state.classes[className];
+    if (!cls) return;
+    const addMissing = (test) => {
+      if (!test || test.className !== className) return;
+      cls.students.forEach(s => {
+        if (!test.results.some(r => r.studentId === s.id)) {
+          test.results.push({
+            studentId: s.id, name: s.name, gender: s.gender,
+            status: 'חסר', laps: 0, lastTimeMs: 0, value: '', grade: ''
+          });
+        }
+      });
+    };
+    state.tests.forEach(addMissing);
+    if (state.activeTest) addMissing(state.activeTest);
+  }
+
+  // --- Classes ---
+  function saveClass() {
+    const name = document.getElementById('new-class-name').value.trim();
+    const gradeLevel = document.getElementById('new-class-grade').value;
+    const raw = document.getElementById('new-class-students').value.trim();
+    if (!name || !raw) return alert('יש להזין שם כיתה ולפחות תלמיד אחד');
+    const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
+    if (!state.classes[name]) state.classes[name] = { gradeLevel, students: [] };
+    else state.classes[name].gradeLevel = gradeLevel;
+    names.forEach(n => {
+      state.classes[name].students.push({
+        id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+        name: n, gender: 'M'
+      });
+    });
+    syncClassStudentsToTests(name);
+    document.getElementById('new-class-name').value = '';
+    document.getElementById('new-class-students').value = '';
+    persist();
+    renderClasses();
+  }
+
+  function changeClassGrade(cls, gradeLevel) {
+    state.classes[cls].gradeLevel = gradeLevel;
+    state.tests.forEach(t => { if (t.className === cls) t.gradeLevel = gradeLevel; });
+    persist();
+  }
+
+  function toggleStudentGender(cls, sid) {
+    const s = state.classes[cls].students.find(x => x.id === sid);
+    if (!s) return;
+    s.gender = s.gender === 'M' ? 'F' : 'M';
+    state.tests.forEach(t => {
+      if (t.className !== cls) return;
+      const r = t.results.find(x => x.studentId === sid);
+      if (r) {
+        r.gender = s.gender;
+        if (TABLES[t.metric] && r.value !== '') r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+      }
+    });
+    persist();
+    renderClasses();
+  }
+
+  function deleteClass(cls) {
+    if (confirm(`למחוק את כיתה ${cls}?`)) { delete state.classes[cls]; persist(); renderClasses(); }
+  }
+
+  function renderClasses() {
+    const wrap = document.getElementById('classes-list');
+    const keys = Object.keys(state.classes);
+    if (!keys.length) { wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין.</div>'; return; }
+    wrap.innerHTML = keys.map(cls => {
+      const c = state.classes[cls];
+      return `
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
+          <h3>כיתה ${cls} (${c.students.length})</h3>
+          <select style="width:auto; padding:4px 8px; font-size:12px;" onchange="changeClassGrade('${cls}', this.value)">
+            ${["ז'","ח'","ט'","י'","יא'","יב'"].map(g => `<option value="${g}" ${c.gradeLevel === g ? 'selected' : ''}>כיתה ${g}</option>`).join('')}
+          </select>
+          <button class="btn-secondary btn-danger" style="padding:4px 10px; font-size:12px;" onclick="deleteClass('${cls}')">מחק</button>
+        </div>
+        ${c.students.map(s => `
+          <div class="student-item">
+            <span class="student-name">${s.name}</span>
+            <button class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                    onclick="toggleStudentGender('${cls}','${s.id}')">
+              ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
+            </button>
+          </div>
+        `).join('')}
+      </div>`;
+    }).join('');
+  }
+
+  // --- Tests ---
+  const TIMED_METRICS = new Set(['custom_timed', 'run_2000', 'run_1000_m', 'run_400_m', 'run_200_m', 'run_1500_f', 'walk_2000_f']);
+
+  function openNewTestModal() {
+    const sel = document.getElementById('nt-class');
+    const keys = Object.keys(state.classes);
+    if (!keys.length) { alert('צור כיתה קודם בלשונית כיתות'); switchTab('classes'); return; }
+    sel.innerHTML = keys.map(k => `<option value="${k}">${k} (שכבה ${state.classes[k].gradeLevel})</option>`).join('');
+    onMetricChange();
+    document.getElementById('modal-new-test').classList.add('open');
+  }
+
+  function onMetricChange() {
+    const m = document.getElementById('nt-metric').value;
+    document.getElementById('nt-target-wrap').style.display = TIMED_METRICS.has(m) ? 'block' : 'none';
+  }
+
+  function startNewTest() {
+    const cls = document.getElementById('nt-class').value;
+    const metric = document.getElementById('nt-metric').value;
+    const labelEl = document.getElementById('nt-metric');
+    const name = document.getElementById('nt-name').value.trim() || labelEl.options[labelEl.selectedIndex].text;
+    const isTimed = TIMED_METRICS.has(metric);
+    const targetLaps = parseInt(document.getElementById('nt-target').value) || 5;
+    const gradeLevel = state.classes[cls].gradeLevel;
+
+    const results = state.classes[cls].students.map(s => ({
+      studentId: s.id, name: s.name, gender: s.gender,
+      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: ''
+    }));
+
+    state.activeTest = {
+      id: 't_' + Date.now(), className: cls, gradeLevel, name, metric,
+      type: isTimed ? 'timed' : 'untimed', targetLaps,
+      date: new Date().toLocaleDateString('he-IL'), results
+    };
+    resetStopwatch();
+    persist();
+    closeModal('modal-new-test');
+    renderMeasure();
+  }
+
+  // Re-opening from History resets stopwatch cleanly while preserving existing student results
+  function openExistingTestForMakeup(testId) {
+    const found = state.tests.find(t => t.id === testId);
+    if (!found) return;
+    syncClassStudentsToTests(found.className);
+    state.activeTest = JSON.parse(JSON.stringify(found));
+    resetStopwatch();
+    persist();
+    switchTab('measure');
+  }
+
+  function recordLap(studentId) {
+    const t = state.activeTest;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r || (r.status !== 'פעיל' && r.status !== 'השלמה')) return;
+    r.laps += 1;
+    r.lastTimeMs = getCurMs();
+    r.value = (t.metric === 'run_200_m' || t.metric === 'run_400_m')
+      ? (r.lastTimeMs / 1000).toFixed(1)
+      : formatMinSec(r.lastTimeMs);
+    if (TABLES[t.metric]) r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+    persist();
+    renderActiveStudents();
+  }
+
+  function updateManualValue(studentId, val) {
+    const t = state.activeTest;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    r.value = val;
+    if (TABLES[t.metric]) r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, val);
+    persist();
+    renderActiveStudents();
+  }
+
+  function changeStatus(studentId, newStatus) {
+    const r = state.activeTest.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    r.status = newStatus;
+    persist();
+    renderActiveStudents();
+  }
+
+  function toggleActiveGender(studentId) {
+    const t = state.activeTest;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    r.gender = r.gender === 'M' ? 'F' : 'M';
+    const clsStudent = state.classes[t.className]?.students.find(x => x.id === studentId);
+    if (clsStudent) clsStudent.gender = r.gender;
+    if (TABLES[t.metric] && r.value !== '') r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+    persist();
+    renderActiveStudents();
+  }
+
+  function renderActiveStudents() {
+    const t = state.activeTest;
+    const wrap = document.getElementById('active-students-list');
+    const sorted = [...t.results].sort((a, b) => {
+      if (t.type === 'timed') {
+        if (b.laps !== a.laps) return b.laps - a.laps;
+        return (a.lastTimeMs || Infinity) - (b.lastTimeMs || Infinity);
+      }
+      return 0;
+    });
+
+    wrap.innerHTML = sorted.map(r => {
+      const canMeasure = r.status === 'פעיל' || r.status === 'השלמה';
+      const statusCls = r.status === 'פעיל' ? 'status-active' : (r.status === 'השלמה' ? 'status-makeup' : 'status-other');
+      const placeholder = (TABLES[t.metric]?.isTime) ? 'ד:ש' : 'תוצאה';
+      return `
+        <div class="student-item ${canMeasure ? '' : 'locked'}">
+          <div class="student-info">
+            <button class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                    onclick="toggleActiveGender('${r.studentId}')">${r.gender === 'M' ? '♂' : '♀'}</button>
+            <div>
+              <div class="student-name">${r.name} ${r.grade ? `<span class="grade-pill">${r.grade}</span>` : ''}</div>
+              <div class="muted">${t.type === 'timed' ? (r.laps ? `${r.laps} הקפות • ${r.value}` : (r.value ? `תוצאה: ${r.value}` : 'טרם החל')) : (r.value ? `תוצאה: ${r.value}` : 'לא הוזן')}</div>
+            </div>
+          </div>
+          <div class="lap-controls">
+            <select class="status-select ${statusCls}" onchange="changeStatus('${r.studentId}', this.value)">
+              <option value="פעיל" ${r.status === 'פעיל' ? 'selected' : ''}>פעיל</option>
+              <option value="השלמה" ${r.status === 'השלמה' ? 'selected' : ''}>השלמה</option>
+              <option value="פצוע" ${r.status === 'פצוע' ? 'selected' : ''}>פצוע</option>
+              <option value="חסר" ${r.status === 'חסר' ? 'selected' : ''}>חסר</option>
+              <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
+            </select>
+            ${t.type === 'timed'
+              ? `<button class="lap-btn" ${canMeasure ? '' : 'disabled'} onclick="recordLap('${r.studentId}')">+1 (${r.laps})</button>`
+              : `<input class="count-input" placeholder="${placeholder}" ${canMeasure ? '' : 'disabled'} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
+            }
+          </div>
+        </div>`;
+    }).join('');
+  }
+
+  function renderMeasure() {
+    const home = document.getElementById('measure-home');
+    const active = document.getElementById('measure-active');
+    if (state.activeTest) {
+      home.style.display = 'none'; active.style.display = 'block';
+      document.getElementById('active-test-title').textContent = state.activeTest.name;
+      document.getElementById('active-test-meta').textContent = `${state.activeTest.className} (שכבה ${state.activeTest.gradeLevel})`;
+      document.getElementById('stopwatch-area').style.display = state.activeTest.type === 'timed' ? 'block' : 'none';
+      document.getElementById('untimed-banner').style.display = state.activeTest.type === 'untimed' ? 'block' : 'none';
+      syncStopwatchUI();
+      renderActiveStudents();
+    } else {
+      home.style.display = 'block'; active.style.display = 'none';
+      const rec = document.getElementById('recent-tests-list');
+      rec.innerHTML = state.tests.length
+        ? state.tests.slice(0, 5).map(t => `
+            <div class="test-item">
+              <div><strong>${t.name}</strong><div class="muted">כיתה ${t.className} (שכבה ${t.gradeLevel}) • ${t.date}</div></div>
+              <button class="btn-secondary" onclick="openExistingTestForMakeup('${t.id}')">פתח</button>
+            </div>`).join('')
+        : 'עדיין לא נוצרו מבדקים. לחץ על "+ מבדק חדש" כדי להתחיל.';
+    }
+  }
+
+  function finishActiveTest() {
+    if (!state.activeTest) return;
+    resetStopwatch();
+    const idx = state.tests.findIndex(t => t.id === state.activeTest.id);
+    if (idx >= 0) state.tests[idx] = state.activeTest;
+    else state.tests.unshift(state.activeTest);
+    state.activeTest = null;
+    persist();
+    switchTab('measure');
+  }
+
+  function cancelActiveTest() {
+    if (confirm('לצאת למסך הראשי? (כדי לשמור שינויים לחץ סיום מבדק)')) {
+      resetStopwatch();
+      state.activeTest = null;
+      persist();
+      renderMeasure();
+    }
+  }
+
+  function groupTestsByClass() {
+    const map = {};
+    state.tests.forEach(t => { if (!map[t.className]) map[t.className] = []; map[t.className].push(t); });
+    return map;
+  }
+
+  function renderHistory() {
+    const wrap = document.getElementById('history-groups');
+    const grouped = groupTestsByClass();
+    const classes = Object.keys(grouped);
+    if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין מבדקים בהיסטוריה.</div>'; return; }
+    wrap.innerHTML = classes.map((cls, i) => `
+      <div>
+        <div class="class-group-header" onclick="this.nextElementSibling.classList.toggle('open')">
+          <span>כיתה ${cls}</span>
+          <span class="badge">${grouped[cls].length} מבדקים ▾</span>
+        </div>
+        <div class="class-group-body ${i === 0 ? 'open' : ''}">
+          ${grouped[cls].map(t => `
+            <div class="test-item">
+              <div><strong>${t.name}</strong><div class="muted">${t.date} • ${t.type === 'timed' ? 'זמן והקפות' : 'הזנה ידנית'}</div></div>
+              <button class="btn-secondary" onclick="openExistingTestForMakeup('${t.id}')">עריכה / השלמה</button>
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  function updateGradeField(testId, studentId, field, value) {
+    const t = state.tests.find(x => x.id === testId);
+    if (!t) return;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    r[field] = value;
+    if (field === 'value' && TABLES[t.metric]) {
+      r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, value);
+    }
+    persist();
+    renderGrades();
+  }
+
+  function renderGrades() {
+    const wrap = document.getElementById('grades-groups');
+    const grouped = groupTestsByClass();
+    const classes = Object.keys(grouped);
+    if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין ציונים להצגה.</div>'; return; }
+    wrap.innerHTML = classes.map((cls, i) => `
+      <div>
+        <div class="class-group-header" onclick="this.nextElementSibling.classList.toggle('open')">
+          <span>כיתה ${cls}</span>
+          <span class="badge">${grouped[cls].length} מבדקים ▾</span>
+        </div>
+        <div class="class-group-body ${i === 0 ? 'open' : ''}">
+          ${grouped[cls].map(t => `
+            <div class="card">
+              <h4 style="margin-bottom:8px;">${t.name} <span class="muted">(${t.date})</span></h4>
+              ${t.results.map(r => `
+                <div class="student-item" style="flex-wrap:nowrap;">
+                  <div style="flex:1;">
+                    <span class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
+                    <strong style="margin-right:6px;">${r.name}</strong>
+                    <div class="muted">${r.status}</div>
+                  </div>
+                  <input style="width:96px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
+                         onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
+                  <input style="width:68px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
+                         onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
+                </div>`).join('')}
+            </div>`).join('')}
+        </div>
+      </div>`).join('');
+  }
+
+  function exportAllCSV() {
+    let csv = '\uFEFFכיתה,שכבה,מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון\n';
+    state.tests.forEach(t => {
+      t.results.forEach(r => {
+        csv += `"${t.className}","${t.gradeLevel}","${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}"\n`;
+      });
+    });
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'medida_grades_7_12.csv';
+    a.click();
+  }
+
+  // Init
+  syncWhistleUI();
+  syncStopwatchUI();
+  syncFreeTimerUI();
+  renderMeasure();
+</script>
+</body>
+</html>
