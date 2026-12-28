@@ -71,8 +71,8 @@
     }
     .btn-primary {
       width: 100%; background: var(--accent); color: #052e23;
-      border: none; border-radius: 12px; padding: 14px;
-      font-size: 16px; font-weight: 800; cursor: pointer;
+      border: none; border-radius: 12px; padding: 13px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
     }
     .btn-secondary {
       background: var(--card-2); color: var(--text);
@@ -88,7 +88,7 @@
       padding: 10px 12px; font-size: 15px; outline: none;
     }
     input:focus, select:focus { border-color: var(--accent); }
-    .row { display: flex; gap: 10px; }
+    .row { display: flex; gap: 10px; align-items: center; }
     .row > * { flex: 1; }
 
     .gender-btn {
@@ -101,15 +101,18 @@
 
     .student-item {
       background: var(--card-2); border: 1px solid var(--border);
-      border-radius: 12px; padding: 10px 12px; margin-bottom: 8px;
+      border-radius: 12px; padding: 11px 12px; margin-bottom: 8px;
       display: flex; align-items: center; justify-content: space-between; gap: 8px;
       flex-wrap: wrap;
     }
-    .student-item.locked { opacity: 0.6; }
+    .student-item.tap-row { cursor: pointer; user-select: none; transition: background 0.12s; }
+    .student-item.tap-row:active { background: #1e3252; }
+    .student-item.locked { opacity: 0.6; cursor: default; }
     .student-item.finished {
-      opacity: 0.72;
+      opacity: 0.78;
       border-color: rgba(0, 212, 160, 0.35);
       background: #0d1626;
+      cursor: default;
     }
     .finish-badge {
       background: rgba(0, 212, 160, 0.14);
@@ -119,6 +122,23 @@
       font-size: 12px;
       font-weight: 800;
       margin-right: 4px;
+    }
+    .lap-counter-pill {
+      background: rgba(0, 212, 160, 0.14);
+      color: var(--accent);
+      border: 1px solid rgba(0, 212, 160, 0.35);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 13px;
+      font-weight: 800;
+      min-width: 78px;
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .lap-counter-pill.done {
+      background: rgba(52, 211, 153, 0.18);
+      color: #6ee7b7;
+      border-color: rgba(52, 211, 153, 0.45);
     }
     .student-info { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 150px; }
     .student-name { font-weight: 700; font-size: 15px; }
@@ -133,11 +153,6 @@
     .status-other { color: #fbbf24; border-color: rgba(251,191,36,0.4); }
 
     .lap-controls { display: flex; align-items: center; gap: 6px; }
-    .lap-btn {
-      background: var(--accent); color: #052e23; border: none;
-      border-radius: 10px; padding: 8px 14px; font-weight: 800; font-size: 15px; cursor: pointer;
-    }
-    .lap-btn:disabled { background: #334155; color: #94a3b8; cursor: not-allowed; }
     .count-input { width: 88px; text-align: center; font-weight: 800; padding: 8px; }
 
     .stopwatch-box {
@@ -146,19 +161,37 @@
     }
     .stopwatch-time { font-size: 40px; font-weight: 800; font-variant-numeric: tabular-nums; letter-spacing: 1px; }
 
-    .class-group-header {
+    /* Accordions (כיתות, מבדקים, טבלאות) */
+    .accordion-header {
       background: var(--card); border: 1px solid var(--border);
-      border-radius: 12px; padding: 14px; margin-bottom: 8px;
+      border-radius: 12px; padding: 13px 14px; margin-bottom: 8px;
       display: flex; justify-content: space-between; align-items: center;
-      cursor: pointer; font-weight: 800; font-size: 16px;
+      cursor: pointer; font-weight: 800; font-size: 15px; gap: 8px;
     }
-    .class-group-body { display: none; padding: 0 4px 8px; }
-    .class-group-body.open { display: block; }
+    .accordion-header.nested {
+      background: var(--card-2);
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 6px;
+    }
+    .accordion-body { display: none; padding: 0 2px 8px; }
+    .accordion-body.open { display: block; }
     .test-item {
       background: var(--card-2); border: 1px solid var(--border);
       border-radius: 10px; padding: 12px; margin-bottom: 8px;
       display: flex; justify-content: space-between; align-items: center; gap: 8px;
     }
+
+    /* Timer Mode Toggle */
+    .mode-switch {
+      display: flex; background: var(--bg); border: 1px solid var(--border);
+      border-radius: 10px; padding: 3px; margin: 10px 0;
+    }
+    .mode-btn {
+      flex: 1; border: none; background: transparent; color: var(--muted);
+      padding: 8px; border-radius: 8px; font-weight: 700; font-size: 13px; cursor: pointer;
+    }
+    .mode-btn.active { background: var(--card-2); color: var(--accent); }
 
     nav.bottom-nav {
       position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
@@ -184,8 +217,9 @@
       border-radius: 16px; padding: 18px; width: 100%; max-width: 440px;
       max-height: 90vh; overflow-y: auto;
     }
-    .muted { color: var(--muted); font-size: 13px; }
-    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); }
+    .muted { color: var(--muted); font-size: 12px; }
+    .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); white-space: nowrap; }
+    .lock-badge { background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
   </style>
 </head>
 <body>
@@ -199,13 +233,14 @@
     </div>
   </div>
   <div class="top-tools">
-    <button type="button" class="btn-pill btn-timer" onclick="openFreeTimer()">טיימר חופשי</button>
+    <button type="button" class="btn-pill btn-timer" onclick="openFreeTimer()">טיימר</button>
     <button type="button" class="btn-pill btn-whistle" id="whistle-btn" onclick="playWhistle()">משרוקית</button>
     <button type="button" class="btn-icon" id="whistle-mute-btn" title="הפעל/בטל משרוקית" onclick="toggleWhistleMute()">🔊</button>
   </div>
 </header>
 
 <main>
+  <!-- מסך מדידה -->
   <section id="screen-measure" class="screen active">
     <div id="measure-home">
       <button type="button" class="btn-primary" onclick="openNewTestModal()">+ מבדק חדש</button>
@@ -227,6 +262,7 @@
             <button type="button" class="btn-primary" id="sw-toggle-btn" onclick="toggleStopwatch()">התחל</button>
             <button type="button" class="btn-secondary" onclick="resetStopwatch()">אפס</button>
           </div>
+          <div class="muted" style="margin-top:8px;">לחץ על שם התלמיד להוספת הקפה</div>
         </div>
         <div id="untimed-banner" style="display:none; padding:6px 0; color:var(--accent); font-weight:700;">
           מבדק הזנה ידנית — הציון מחושב אוטומטית לפי מגדר ושכבת גיל
@@ -241,16 +277,17 @@
     </div>
   </section>
 
+  <!-- מסך כיתות (ממוזער + שכבה נעולה) -->
   <section id="screen-classes" class="screen">
     <div class="card">
-      <h3>ניהול כיתות ותלמידים (ז'-י"ב)</h3>
+      <h3>הוספת כיתה / תלמידים (ז'-י"ב)</h3>
       <div class="row">
         <div>
           <label>שם הכיתה (למשל ט'8)</label>
           <input id="new-class-name" placeholder="למשל: ט'8" />
         </div>
         <div>
-          <label>שכבת גיל</label>
+          <label>שכבת גיל (ננעלת ביצירה)</label>
           <select id="new-class-grade">
             <option value="ז'">כיתה ז'</option>
             <option value="ח'">כיתה ח'</option>
@@ -262,17 +299,19 @@
         </div>
       </div>
       <label>שמות תלמידים (שם בכל שורה או מופרד בפסיק)</label>
-      <textarea id="new-class-students" rows="4" placeholder="נועה לוי&#10;דניאל כהן&#10;איתי מזרחי"></textarea>
+      <textarea id="new-class-students" rows="3" placeholder="נועה לוי&#10;דניאל כהן&#10;איתי מזרחי"></textarea>
       <button type="button" class="btn-primary" style="margin-top:10px;" onclick="saveClass()">שמור כיתה וסנכרן למבדקים</button>
     </div>
     <div id="classes-list"></div>
   </section>
 
+  <!-- מסך היסטוריה (ממוזער לפי כיתה) -->
   <section id="screen-history" class="screen">
     <h3 style="margin-bottom:10px;">היסטוריה לפי כיתה</h3>
     <div id="history-groups"></div>
   </section>
 
+  <!-- מסך ציונים (מזעור כפול: כיתה -> מבדק) -->
   <section id="screen-grades" class="screen">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
       <h3>ציונים ועריכה לפי כיתה</h3>
@@ -281,6 +320,7 @@
     <div id="grades-groups"></div>
   </section>
 
+  <!-- מסך טבלאות (ממוזער לפי מבדק) -->
   <section id="screen-tables" class="screen">
     <div class="card">
       <h3 style="margin-bottom:8px;">טבלאות הישגים (ז'-י"ב)</h3>
@@ -327,17 +367,17 @@
       <option value="custom_timed">מבדק זמן והקפות כללי (ללא טבלה)</option>
       <option value="custom_untimed">מבדק ידני כללי (ללא טבלה)</option>
       <optgroup label="ריצות בנים ובנות (ז'-יב')">
-        <option value="run_2000">ריצת 2000 מ' (בנים: ד:ש / בנות ט'-יב': ד:ש)</option>
-        <option value="run_1000_m">ריצת 1000 מ' - בנים (זמן ד:ש)</option>
+        <option value="run_2000">ריצת 2000 מ' (ד:ש)</option>
+        <option value="run_1000_m">ריצת 1000 מ' - בנים (ד:ש)</option>
         <option value="run_400_m">ריצת 400 מ' - בנים (שניות)</option>
         <option value="run_200_m">ריצת 200 מ' - בנים (שניות)</option>
-        <option value="run_1500_f">ריצת 1500 מ' - בנות ז'-ט' (זמן ד:ש)</option>
-        <option value="walk_2000_f">הליכה 2000 מ' - בנות חט"ע (זמן ד:ש)</option>
+        <option value="run_1500_f">ריצת 1500 מ' - בנות ז'-ט' (ד:ש)</option>
+        <option value="walk_2000_f">הליכה 2000 מ' - בנות חט"ע (ד:ש)</option>
       </optgroup>
       <optgroup label="כוח, מהירות וקפיצה (בנים ובנות)">
         <option value="sit_ups">בטן (כמות)</option>
         <option value="pull_ups">מתח (בנים: חזרות / בנות: שניות)</option>
-        <option value="cubes">קוביות (זמן בשניות)</option>
+        <option value="cubes">קוביות (שניות)</option>
         <option value="long_jump">קפיצה למרחק (מטרים, למשל 2.25)</option>
         <option value="plank">בטן סטטי על האמות (ד:ש - יא'-יב')</option>
       </optgroup>
@@ -351,7 +391,7 @@
     <label>שם תצוגה למבדק</label>
     <input id="nt-name" placeholder="למשל: ריצת 2000 מחצית א'" />
     <div id="nt-target-wrap" style="display:none;">
-      <label>מספר הקפות יעד (לנעילה וירידה לתחתית בסיום)</label>
+      <label>מספר הקפות יעד (נעילה וירידה לתחתית בסיום)</label>
       <input id="nt-target" type="number" min="1" value="5" />
     </div>
     <div class="row" style="margin-top:16px;">
@@ -364,7 +404,23 @@
 <div id="modal-free-timer" class="modal-backdrop">
   <div class="modal" style="text-align:center;">
     <h3>טיימר חופשי</h3>
-    <div class="stopwatch-time" id="ft-display" style="margin:14px 0;">00:00.0</div>
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="ft-mode-up" onclick="setFreeTimerMode('up')">עולה (סטופר)</button>
+      <button type="button" class="mode-btn" id="ft-mode-down" onclick="setFreeTimerMode('down')">יורד (טיימר)</button>
+    </div>
+    <div id="ft-countdown-setup" style="display:none; margin-bottom:6px;">
+      <div class="row">
+        <div>
+          <label>דקות</label>
+          <input id="ft-set-min" type="number" min="0" value="1" onchange="applyCountdownInput()" />
+        </div>
+        <div>
+          <label>שניות</label>
+          <input id="ft-set-sec" type="number" min="0" max="59" value="0" onchange="applyCountdownInput()" />
+        </div>
+      </div>
+    </div>
+    <div class="stopwatch-time" id="ft-display" style="margin:12px 0;">00:00.0</div>
     <div class="row">
       <button type="button" class="btn-primary" id="ft-toggle" onclick="toggleFreeTimer()">התחל</button>
       <button type="button" class="btn-secondary" onclick="resetFreeTimer()">אפס</button>
@@ -603,12 +659,11 @@
     tests: [],
     activeTest: null,
     sw: { running: false, startTime: 0, elapsed: 0 },
-    ft: { running: false, startTime: 0, elapsed: 0 },
+    ft: { mode: 'up', running: false, startTime: 0, elapsed: 0, targetMs: 60000 },
     whistleMuted: false
   };
 
   let undoStack = [];
-
   function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
 
   function syncUndoBtn() {
@@ -619,19 +674,13 @@
   function syncWhistleUI() {
     const wBtn = document.getElementById('whistle-btn');
     const mBtn = document.getElementById('whistle-mute-btn');
-    if (state.whistleMuted) {
-      wBtn.classList.add('muted-state');
-      mBtn.textContent = '🔇';
-    } else {
-      wBtn.classList.remove('muted-state');
-      mBtn.textContent = '🔊';
-    }
+    if (state.whistleMuted) { wBtn.classList.add('muted-state'); mBtn.textContent = '🔇'; }
+    else { wBtn.classList.remove('muted-state'); mBtn.textContent = '🔊'; }
   }
 
   function toggleWhistleMute() {
     state.whistleMuted = !state.whistleMuted;
-    persist();
-    syncWhistleUI();
+    persist(); syncWhistleUI();
   }
 
   function playWhistle() {
@@ -651,15 +700,18 @@
     } catch (e) {}
   }
 
-  // --- Persistent Background Stopwatches ---
+  // --- Timers (Stopwatch + Countdown) ---
   let swInterval = null, ftInterval = null;
   function ensureTimerState() {
     if (!state.sw) state.sw = { running: false, startTime: 0, elapsed: 0 };
-    if (!state.ft) state.ft = { running: false, startTime: 0, elapsed: 0 };
+    if (!state.ft) state.ft = { mode: 'up', running: false, startTime: 0, elapsed: 0, targetMs: 60000 };
+    if (!state.ft.mode) state.ft.mode = 'up';
+    if (typeof state.ft.targetMs !== 'number') state.ft.targetMs = 60000;
   }
   function formatMs(ms) {
-    const totalSec = Math.floor(Math.max(0, ms) / 1000);
-    return `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}.${Math.floor((Math.max(0, ms) % 1000) / 100)}`;
+    const clamped = Math.max(0, ms);
+    const totalSec = Math.floor(clamped / 1000);
+    return `${String(Math.floor(totalSec / 60)).padStart(2, '0')}:${String(totalSec % 60).padStart(2, '0')}.${Math.floor((clamped % 1000) / 100)}`;
   }
   function formatMinSec(ms) {
     const totalSec = Math.floor(Math.max(0, ms) / 1000);
@@ -669,10 +721,17 @@
     ensureTimerState();
     return state.sw.elapsed + (state.sw.running ? Date.now() - state.sw.startTime : 0);
   }
-  function getFreeTimerMs() {
+  function getFreeElapsedMs() {
     ensureTimerState();
     return state.ft.elapsed + (state.ft.running ? Date.now() - state.ft.startTime : 0);
   }
+  function getFreeDisplayMs() {
+    ensureTimerState();
+    const el = getFreeElapsedMs();
+    if (state.ft.mode === 'down') return Math.max(0, state.ft.targetMs - el);
+    return el;
+  }
+
   function syncStopwatchUI() {
     ensureTimerState();
     const disp = document.getElementById('sw-display');
@@ -701,16 +760,53 @@
     persist(); syncStopwatchUI();
   }
 
+  function setFreeTimerMode(mode) {
+    ensureTimerState();
+    resetFreeTimer();
+    state.ft.mode = mode;
+    persist();
+    syncFreeTimerUI();
+  }
+  function applyCountdownInput() {
+    ensureTimerState();
+    const m = Math.max(0, parseInt(document.getElementById('ft-set-min').value) || 0);
+    const s = Math.max(0, Math.min(59, parseInt(document.getElementById('ft-set-sec').value) || 0));
+    state.ft.targetMs = (m * 60 + s) * 1000;
+    if (!state.ft.running) state.ft.elapsed = 0;
+    persist();
+    syncFreeTimerUI();
+  }
   function syncFreeTimerUI() {
     ensureTimerState();
+    document.getElementById('ft-mode-up').classList.toggle('active', state.ft.mode === 'up');
+    document.getElementById('ft-mode-down').classList.toggle('active', state.ft.mode === 'down');
+    document.getElementById('ft-countdown-setup').style.display = state.ft.mode === 'down' ? 'block' : 'none';
+
+    const minEl = document.getElementById('ft-set-min');
+    const secEl = document.getElementById('ft-set-sec');
+    if (minEl && secEl && !state.ft.running) {
+      const totalSec = Math.floor(state.ft.targetMs / 1000);
+      minEl.value = Math.floor(totalSec / 60);
+      secEl.value = totalSec % 60;
+    }
+
     const disp = document.getElementById('ft-display');
     const btn = document.getElementById('ft-toggle');
-    if (disp) disp.textContent = formatMs(getFreeTimerMs());
+    if (disp) disp.textContent = formatMs(getFreeDisplayMs());
     if (btn) btn.textContent = state.ft.running ? 'עצור' : (state.ft.elapsed > 0 ? 'המשך' : 'התחל');
+
     if (state.ft.running && !ftInterval) {
       ftInterval = setInterval(() => {
+        const rem = getFreeDisplayMs();
         const d = document.getElementById('ft-display');
-        if (d) d.textContent = formatMs(getFreeTimerMs());
+        if (d) d.textContent = formatMs(rem);
+        if (state.ft.mode === 'down' && rem <= 0) {
+          clearInterval(ftInterval); ftInterval = null;
+          state.ft.running = false; state.ft.elapsed = state.ft.targetMs; state.ft.startTime = 0;
+          persist();
+          playWhistle();
+          syncFreeTimerUI();
+        }
       }, 100);
     } else if (!state.ft.running && ftInterval) {
       clearInterval(ftInterval); ftInterval = null;
@@ -720,6 +816,9 @@
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
   function toggleFreeTimer() {
     ensureTimerState();
+    if (state.ft.mode === 'down' && !state.ft.running && state.ft.elapsed >= state.ft.targetMs) {
+      state.ft.elapsed = 0;
+    }
     if (state.ft.running) { state.ft.elapsed += Date.now() - state.ft.startTime; state.ft.running = false; state.ft.startTime = 0; }
     else { state.ft.startTime = Date.now(); state.ft.running = true; }
     persist(); syncFreeTimerUI();
@@ -727,7 +826,7 @@
   function resetFreeTimer() {
     ensureTimerState();
     clearInterval(ftInterval); ftInterval = null;
-    state.ft = { running: false, startTime: 0, elapsed: 0 };
+    state.ft.running = false; state.ft.startTime = 0; state.ft.elapsed = 0;
     persist(); syncFreeTimerUI();
   }
   document.addEventListener('visibilitychange', () => {
@@ -764,7 +863,7 @@
     if (state.activeTest) addMissing(state.activeTest);
   }
 
-  // --- Classes ---
+  // --- Classes (ממוזער + שכבה נעולה) ---
   function saveClass() {
     const name = document.getElementById('new-class-name').value.trim();
     const gradeLevel = document.getElementById('new-class-grade').value;
@@ -772,7 +871,6 @@
     if (!name || !raw) return alert('יש להזין שם כיתה ולפחות תלמיד אחד');
     const names = raw.split(/[\n,]+/).map(n => n.trim()).filter(Boolean);
     if (!state.classes[name]) state.classes[name] = { gradeLevel, students: [] };
-    else state.classes[name].gradeLevel = gradeLevel;
     names.forEach(n => {
       state.classes[name].students.push({
         id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
@@ -786,13 +884,6 @@
     renderClasses();
   }
 
-  function changeClassGrade(cls, gradeLevel) {
-    if (!state.classes[cls]) return;
-    state.classes[cls].gradeLevel = gradeLevel;
-    state.tests.forEach(t => { if (t.className === cls) t.gradeLevel = gradeLevel; });
-    persist();
-  }
-
   function toggleStudentGender(cls, sid) {
     if (!state.classes[cls]) return;
     const s = state.classes[cls].students.find(x => x.id === sid);
@@ -803,14 +894,14 @@
       const r = t.results.find(x => x.studentId === sid);
       if (r) {
         r.gender = s.gender;
-        if (TABLES[t.metric] && r.value !== '') r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+        r.grade = (TABLES[t.metric] && r.value !== '') ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value) : r.grade;
       }
     });
     if (state.activeTest && state.activeTest.className === cls) {
       const r = state.activeTest.results.find(x => x.studentId === sid);
       if (r) {
         r.gender = s.gender;
-        if (TABLES[state.activeTest.metric] && r.value !== '') r.grade = calcAutoGrade(state.activeTest.metric, r.gender, state.activeTest.gradeLevel, r.value);
+        r.grade = (TABLES[state.activeTest.metric] && r.value !== '') ? calcAutoGrade(state.activeTest.metric, r.gender, state.activeTest.gradeLevel, r.value) : r.grade;
       }
     }
     persist();
@@ -828,24 +919,31 @@
     wrap.innerHTML = keys.map(cls => {
       const c = state.classes[cls];
       return `
-      <div class="card">
-        <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:8px;">
-          <h3>כיתה ${cls} (${c.students.length})</h3>
-          <select style="width:auto; padding:4px 8px; font-size:12px;" data-cls="${cls}" onchange="changeClassGrade(this.dataset.cls, this.value)">
-            ${["ז'","ח'","ט'","י'","יא'","יב'"].map(g => `<option value="${g}" ${c.gradeLevel === g ? 'selected' : ''}>כיתה ${g}</option>`).join('')}
-          </select>
-          <button type="button" class="btn-secondary btn-danger" style="padding:4px 10px; font-size:12px;" data-cls="${cls}" onclick="deleteClass(this.dataset.cls)">מחק</button>
-        </div>
-        ${c.students.map(s => `
-          <div class="student-item">
-            <span class="student-name">${s.name}</span>
-            <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
-                    data-cls="${cls}" data-sid="${s.id}"
-                    onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
-              ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
-            </button>
+      <div>
+        <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
+          <span>כיתה ${cls} <span class="muted">(${c.students.length} תלמידים)</span></span>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <span class="badge lock-badge">שכבה ${c.gradeLevel} 🔒</span>
+            <span class="badge">▾</span>
           </div>
-        `).join('')}
+        </div>
+        <div class="accordion-body">
+          <div class="card" style="padding:10px;">
+            <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+              <button type="button" class="btn-secondary btn-danger" style="padding:4px 10px; font-size:12px;" data-cls="${cls}" onclick="deleteClass(this.dataset.cls)">מחק כיתה</button>
+            </div>
+            ${c.students.map(s => `
+              <div class="student-item">
+                <span class="student-name">${s.name}</span>
+                <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                        data-cls="${cls}" data-sid="${s.id}"
+                        onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
+                  ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
+                </button>
+              </div>
+            `).join('')}
+          </div>
+        </div>
       </div>`;
     }).join('');
   }
@@ -911,12 +1009,8 @@
     if (t.targetLaps && r.laps >= t.targetLaps) return;
 
     undoStack.push({
-      studentId: r.studentId,
-      name: r.name,
-      laps: r.laps,
-      lastTimeMs: r.lastTimeMs,
-      value: r.value,
-      grade: r.grade
+      studentId: r.studentId, name: r.name, laps: r.laps,
+      lastTimeMs: r.lastTimeMs, value: r.value, grade: r.grade
     });
     if (undoStack.length > 20) undoStack.shift();
 
@@ -925,7 +1019,9 @@
     r.value = (t.metric === 'run_200_m' || t.metric === 'run_400_m')
       ? (r.lastTimeMs / 1000).toFixed(1)
       : formatMinSec(r.lastTimeMs);
-    if (TABLES[t.metric]) r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+
+    // סנכרון ציון אוטומטי
+    r.grade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value) : r.grade;
 
     persist();
     syncUndoBtn();
@@ -937,10 +1033,8 @@
     const prev = undoStack.pop();
     const r = state.activeTest.results.find(x => x.studentId === prev.studentId);
     if (r) {
-      r.laps = prev.laps;
-      r.lastTimeMs = prev.lastTimeMs;
-      r.value = prev.value;
-      r.grade = prev.grade;
+      r.laps = prev.laps; r.lastTimeMs = prev.lastTimeMs;
+      r.value = prev.value; r.grade = prev.grade;
     }
     persist();
     syncUndoBtn();
@@ -951,8 +1045,8 @@
     const t = state.activeTest;
     const r = t.results.find(x => x.studentId === studentId);
     if (!r) return;
-    r.value = val;
-    if (TABLES[t.metric]) r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, val);
+    r.value = String(val).trim();
+    r.grade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value) : r.grade;
     persist();
     renderActiveStudents();
   }
@@ -999,12 +1093,14 @@
       const canMeasure = (r.status === 'פעיל' || r.status === 'השלמה') && !isDone;
       const statusCls = r.status === 'פעיל' ? 'status-active' : (r.status === 'השלמה' ? 'status-makeup' : 'status-other');
       const placeholder = (TABLES[t.metric]?.isTime) ? 'ד:ש' : 'תוצאה';
+      const rowClick = (t.type === 'timed' && canMeasure) ? `onclick="recordLap('${r.studentId}')"` : '';
+
       return `
-        <div class="student-item ${isDone ? 'finished' : (canMeasure ? '' : 'locked')}">
+        <div class="student-item ${t.type === 'timed' && canMeasure ? 'tap-row' : ''} ${isDone ? 'finished' : (canMeasure ? '' : 'locked')}" ${rowClick}>
           <div class="student-info">
             <button type="button" class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}"
                     data-sid="${r.studentId}"
-                    onclick="toggleActiveGender(this.dataset.sid)">${r.gender === 'M' ? '♂' : '♀'}</button>
+                    onclick="event.stopPropagation(); toggleActiveGender(this.dataset.sid)">${r.gender === 'M' ? '♂' : '♀'}</button>
             <div>
               <div class="student-name">
                 ${r.name}
@@ -1012,11 +1108,11 @@
                 ${r.grade ? `<span class="grade-pill">${r.grade}</span>` : ''}
               </div>
               <div class="muted">${t.type === 'timed'
-                ? (isDone ? `סיים (${r.laps}/${target} הקפות)` : (r.laps ? `${r.laps}${target ? '/' + target : ''} הקפות • ${r.value}` : (r.value ? `תוצאה: ${r.value}` : 'טרם החל')))
+                ? (isDone ? `סיים מבדק` : (r.value ? `זמן אחרון: ${r.value}` : 'לחץ על השם להקפה'))
                 : (r.value ? `תוצאה: ${r.value}` : 'לא הוזן')}</div>
             </div>
           </div>
-          <div class="lap-controls">
+          <div class="lap-controls" onclick="event.stopPropagation()">
             <select class="status-select ${statusCls}" onchange="changeStatus('${r.studentId}', this.value)">
               <option value="פעיל" ${r.status === 'פעיל' ? 'selected' : ''}>פעיל</option>
               <option value="השלמה" ${r.status === 'השלמה' ? 'selected' : ''}>השלמה</option>
@@ -1025,7 +1121,7 @@
               <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
             </select>
             ${t.type === 'timed'
-              ? `<button type="button" class="lap-btn" ${canMeasure ? '' : 'disabled'} onclick="recordLap('${r.studentId}')">${isDone ? 'סיים ✓' : `+1 (${r.laps})`}</button>`
+              ? `<span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
               : `<input class="count-input" placeholder="${placeholder}" ${(r.status === 'פעיל' || r.status === 'השלמה') ? '' : 'disabled'} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
             }
           </div>
@@ -1072,11 +1168,7 @@
 
   function cancelActiveTest() {
     if (confirm('לצאת למסך הראשי? (כדי לשמור שינויים לחץ סיום מבדק)')) {
-      resetStopwatch();
-      undoStack = [];
-      state.activeTest = null;
-      persist();
-      renderMeasure();
+      resetStopwatch(); undoStack = []; state.activeTest = null; persist(); renderMeasure();
     }
   }
 
@@ -1086,18 +1178,19 @@
     return map;
   }
 
+  // --- History (הכל ממוזער כברירת מחדל) ---
   function renderHistory() {
     const wrap = document.getElementById('history-groups');
     const grouped = groupTestsByClass();
     const classes = Object.keys(grouped);
     if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין מבדקים בהיסטוריה.</div>'; return; }
-    wrap.innerHTML = classes.map((cls, i) => `
+    wrap.innerHTML = classes.map(cls => `
       <div>
-        <div class="class-group-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
           <span>כיתה ${cls}</span>
           <span class="badge">${grouped[cls].length} מבדקים ▾</span>
         </div>
-        <div class="class-group-body ${i === 0 ? 'open' : ''}">
+        <div class="accordion-body">
           ${grouped[cls].map(t => `
             <div class="test-item">
               <div><strong>${t.name}</strong><div class="muted">${t.date} • ${t.type === 'timed' ? 'זמן והקפות' : 'הזנה ידנית'}</div></div>
@@ -1107,17 +1200,19 @@
       </div>`).join('');
   }
 
+  // --- Grades (מזעור כפול: כיתה -> מבדק) ---
   function updateGradeField(testId, studentId, field, value) {
     const t = state.tests.find(x => x.id === testId);
     if (!t) return;
     const r = t.results.find(x => x.studentId === studentId);
     if (!r) return;
-    r[field] = value;
+    r[field] = String(value).trim();
     if (field === 'value' && TABLES[t.metric]) {
-      r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, value);
+      r.grade = calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value);
+      const gradeInput = document.getElementById(`g_${testId}_${studentId}`);
+      if (gradeInput) gradeInput.value = r.grade;
     }
     persist();
-    renderGrades();
   }
 
   function renderGrades() {
@@ -1125,33 +1220,41 @@
     const grouped = groupTestsByClass();
     const classes = Object.keys(grouped);
     if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין ציונים להצגה.</div>'; return; }
-    wrap.innerHTML = classes.map((cls, i) => `
+    wrap.innerHTML = classes.map(cls => `
       <div>
-        <div class="class-group-header" onclick="this.nextElementSibling.classList.toggle('open')">
+        <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
           <span>כיתה ${cls}</span>
           <span class="badge">${grouped[cls].length} מבדקים ▾</span>
         </div>
-        <div class="class-group-body ${i === 0 ? 'open' : ''}">
+        <div class="accordion-body">
           ${grouped[cls].map(t => `
-            <div class="card">
-              <h4 style="margin-bottom:8px;">${t.name} <span class="muted">(${t.date})</span></h4>
-              ${t.results.map(r => `
-                <div class="student-item" style="flex-wrap:nowrap;">
-                  <div style="flex:1;">
-                    <span class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
-                    <strong style="margin-right:6px;">${r.name}</strong>
-                    <div class="muted">${r.status}</div>
-                  </div>
-                  <input style="width:96px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
-                         onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
-                  <input style="width:68px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
-                         onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
-                </div>`).join('')}
+            <div>
+              <div class="accordion-header nested" onclick="this.nextElementSibling.classList.toggle('open')">
+                <span>${t.name} <span class="muted">(${t.date})</span></span>
+                <span class="badge">${t.results.length} תלמידים ▾</span>
+              </div>
+              <div class="accordion-body">
+                <div class="card" style="padding:10px;">
+                  ${t.results.map(r => `
+                    <div class="student-item" style="flex-wrap:nowrap;">
+                      <div style="flex:1;">
+                        <span class="gender-btn ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
+                        <strong style="margin-right:6px;">${r.name}</strong>
+                        <div class="muted">${r.status}</div>
+                      </div>
+                      <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
+                             onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
+                      <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
+                             onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
+                    </div>`).join('')}
+                </div>
+              </div>
             </div>`).join('')}
         </div>
       </div>`).join('');
   }
 
+  // --- Tables (הכל ממוזער ונפתח בלחיצה על מבדק) ---
   function renderTables() {
     const gender = document.getElementById('tbl-gender').value;
     const grade = document.getElementById('tbl-grade').value;
@@ -1172,20 +1275,24 @@
       `).join('');
 
       return `
-        <div class="card">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
-            <h4>${METRIC_LABELS[key] || key}</h4>
-            <span class="badge">${gender === 'M' ? 'בנים' : 'בנות'} • כיתה ${grade}</span>
+        <div>
+          <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
+            <span>${METRIC_LABELS[key] || key}</span>
+            <span class="badge">${gender === 'M' ? 'בנים' : 'בנות'} • ${grade} ▾</span>
           </div>
-          <table style="width:100%; border-collapse:collapse; text-align:right; font-size:14px;">
-            <thead>
-              <tr style="border-bottom:1px solid var(--border); color:var(--muted);">
-                <th style="padding:6px 10px;">ציון</th>
-                <th style="padding:6px 10px;">נדרש</th>
-              </tr>
-            </thead>
-            <tbody>${body}</tbody>
-          </table>
+          <div class="accordion-body">
+            <div class="card" style="padding:10px;">
+              <table style="width:100%; border-collapse:collapse; text-align:right; font-size:14px;">
+                <thead>
+                  <tr style="border-bottom:1px solid var(--border); color:var(--muted);">
+                    <th style="padding:6px 10px;">ציון</th>
+                    <th style="padding:6px 10px;">נדרש</th>
+                  </tr>
+                </thead>
+                <tbody>${body}</tbody>
+              </table>
+            </div>
+          </div>
         </div>`;
     }).filter(Boolean).join('');
 
