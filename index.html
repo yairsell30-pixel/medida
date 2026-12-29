@@ -81,6 +81,11 @@
     }
     .btn-xs { padding: 5px 9px; font-size: 12px; border-radius: 8px; }
     .btn-danger { background: rgba(239,68,68,0.18); color: #fca5a5; border: 1px solid rgba(239,68,68,0.4); }
+    .btn-retry {
+      background: rgba(96,165,250,0.16); color: #93c5fd;
+      border: 1px solid rgba(96,165,250,0.35); border-radius: 8px;
+      padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
 
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
     input, select, textarea {
@@ -113,9 +118,9 @@
     }
     .student-item.tap-row { cursor: pointer; user-select: none; transition: background 0.12s; }
     .student-item.tap-row:active { background: #1e3252; }
-    .student-item.locked { opacity: 0.6; cursor: default; }
+    .student-item.locked { opacity: 0.52; cursor: default; background: #0b1322; }
     .student-item.finished {
-      opacity: 0.78;
+      opacity: 0.82;
       border-color: rgba(0, 212, 160, 0.35);
       background: #0d1626;
       cursor: default;
@@ -129,6 +134,15 @@
       font-weight: 800;
       margin-right: 4px;
     }
+    .best-badge {
+      background: rgba(250, 204, 21, 0.14);
+      color: #fde047;
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 11px;
+      font-weight: 700;
+      margin-right: 4px;
+    }
     .lap-counter-pill {
       background: rgba(0, 212, 160, 0.14);
       color: var(--accent);
@@ -137,7 +151,7 @@
       padding: 6px 10px;
       font-size: 13px;
       font-weight: 800;
-      min-width: 78px;
+      min-width: 72px;
       text-align: center;
       font-variant-numeric: tabular-nums;
     }
@@ -283,7 +297,7 @@
     </div>
   </section>
 
-  <!-- מסך כיתות (ממוזער + ייבוא מקובץ + שינוי מגדר ללא סגירה) -->
+  <!-- מסך כיתות -->
   <section id="screen-classes" class="screen">
     <div class="card">
       <h3>הוספת כיתה / תלמידים (ז'-י"ב)</h3>
@@ -315,13 +329,13 @@
     <div id="classes-list"></div>
   </section>
 
-  <!-- מסך היסטוריה (כולל מחיקת מבדק) -->
+  <!-- מסך היסטוריה -->
   <section id="screen-history" class="screen">
     <h3 style="margin-bottom:10px;">היסטוריה לפי כיתה</h3>
     <div id="history-groups"></div>
   </section>
 
-  <!-- מסך ציונים (ייצוא CSV לפי כיתה / לפי תלמיד / לפי מבדק) -->
+  <!-- מסך ציונים -->
   <section id="screen-grades" class="screen">
     <h3 style="margin-bottom:10px;">ציונים וייצוא CSV לפי כיתה</h3>
     <div id="grades-groups"></div>
@@ -626,6 +640,18 @@
     return parseFloat(s.replace(',', '.'));
   }
 
+  function isNewValueBetter(metric, newVal, oldVal) {
+    if (!oldVal) return true;
+    const def = TABLES[metric];
+    const isTime = def ? def.isTime : String(newVal).includes(':') || String(oldVal).includes(':');
+    const mode = def ? def.mode : 'low';
+    const nNum = parseValue(newVal, isTime);
+    const oNum = parseValue(oldVal, isTime);
+    if (isNaN(nNum)) return false;
+    if (isNaN(oNum)) return true;
+    return mode === 'high' ? nNum > oNum : nNum < oNum;
+  }
+
   function calcAutoGrade(metric, gender, gradeLevel, rawVal) {
     const def = TABLES[metric];
     if (!def) return '';
@@ -670,7 +696,7 @@
     whistleMuted: false
   };
 
-  let openClasses = new Set(); // שומר אילו כיתות פתוחות כדי שלא ייסגרו בשינוי מגדר
+  let openClasses = new Set();
   let undoStack = [];
 
   function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
@@ -863,7 +889,7 @@
         if (!test.results.some(r => r.studentId === s.id)) {
           test.results.push({
             studentId: s.id, name: s.name, gender: s.gender,
-            status: 'חסר', laps: 0, lastTimeMs: 0, value: '', grade: ''
+            status: 'חסר', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: ''
           });
         }
       });
@@ -937,7 +963,7 @@
         r.grade = (TABLES[state.activeTest.metric] && r.value !== '') ? calcAutoGrade(state.activeTest.metric, r.gender, state.activeTest.gradeLevel, r.value) : r.grade;
       }
     }
-    openClasses.add(cls); // משאיר את הכיתה פתוחה אחרי שינוי המגדר
+    openClasses.add(cls);
     persist();
     renderClasses();
   }
@@ -1016,7 +1042,7 @@
 
     const results = state.classes[cls].students.map(s => ({
       studentId: s.id, name: s.name, gender: s.gender,
-      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: ''
+      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: ''
     }));
 
     state.activeTest = {
@@ -1053,6 +1079,24 @@
     renderMeasure();
   }
 
+  function resetStudentForImprovement(studentId) {
+    const t = state.activeTest;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    // שומר את השיא הקודם לפני איפוס ההקפות
+    if (r.value) {
+      if (!r.bestValue || isNewValueBetter(t.metric, r.value, r.bestValue)) {
+        r.bestValue = r.value;
+        r.bestGrade = r.grade;
+      }
+    }
+    r.laps = 0;
+    r.lastTimeMs = 0;
+    r.status = 'השלמה';
+    persist();
+    renderActiveStudents();
+  }
+
   function recordLap(studentId) {
     const t = state.activeTest;
     const r = t.results.find(x => x.studentId === studentId);
@@ -1061,17 +1105,37 @@
 
     undoStack.push({
       studentId: r.studentId, name: r.name, laps: r.laps,
-      lastTimeMs: r.lastTimeMs, value: r.value, grade: r.grade
+      lastTimeMs: r.lastTimeMs, value: r.value, grade: r.grade,
+      bestValue: r.bestValue || '', bestGrade: r.bestGrade || ''
     });
     if (undoStack.length > 20) undoStack.shift();
 
     r.laps += 1;
     r.lastTimeMs = getCurMs();
-    r.value = (t.metric === 'run_200_m' || t.metric === 'run_400_m')
+    const attemptVal = (t.metric === 'run_200_m' || t.metric === 'run_400_m')
       ? (r.lastTimeMs / 1000).toFixed(1)
       : formatMinSec(r.lastTimeMs);
+    const attemptGrade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, attemptVal) : '';
 
-    r.grade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value) : r.grade;
+    // אם התלמיד סיים את הקפות היעד במקצה שיפור — משווים לשיא הקודם
+    const reachedTarget = t.targetLaps && r.laps >= t.targetLaps;
+    if (reachedTarget && r.bestValue) {
+      if (isNewValueBetter(t.metric, attemptVal, r.bestValue)) {
+        r.value = attemptVal;
+        r.grade = attemptGrade;
+        r.bestValue = '';
+        r.bestGrade = '';
+      } else {
+        // לא שיפר — שומר את התוצאה והציון הקודמים
+        r.value = r.bestValue;
+        r.grade = r.bestGrade;
+        r.bestValue = '';
+        r.bestGrade = '';
+      }
+    } else {
+      r.value = attemptVal;
+      r.grade = attemptGrade;
+    }
 
     persist();
     syncUndoBtn();
@@ -1085,6 +1149,7 @@
     if (r) {
       r.laps = prev.laps; r.lastTimeMs = prev.lastTimeMs;
       r.value = prev.value; r.grade = prev.grade;
+      r.bestValue = prev.bestValue; r.bestGrade = prev.bestGrade;
     }
     persist();
     syncUndoBtn();
@@ -1114,10 +1179,18 @@
     const wrap = document.getElementById('active-students-list');
     const target = t.targetLaps || 0;
 
+    const isInactive = (r) => r.status !== 'פעיל' && r.status !== 'השלמה';
+
     const sorted = [...t.results].sort((a, b) => {
+      // 1. לא פעילים (פצוע/חסר/פטור) תמיד בתחתית
+      const aInact = isInactive(a);
+      const bInact = isInactive(b);
+      if (aInact !== bInact) return aInact ? 1 : -1;
+
       if (t.type === 'timed') {
         const aDone = target > 0 && a.laps >= target;
         const bDone = target > 0 && b.laps >= target;
+        // 2. מי שסיים יורד מתחת לפעילים (ומעל לא-פעילים)
         if (aDone !== bDone) return aDone ? 1 : -1;
         if (aDone && bDone) return (a.lastTimeMs || Infinity) - (b.lastTimeMs || Infinity);
         if (b.laps !== a.laps) return b.laps - a.laps;
@@ -1127,24 +1200,26 @@
     });
 
     wrap.innerHTML = sorted.map(r => {
-      const isDone = t.type === 'timed' && target > 0 && r.laps >= target;
-      const canMeasure = (r.status === 'פעיל' || r.status === 'השלמה') && !isDone;
+      const inactive = isInactive(r);
+      const isDone = t.type === 'timed' && target > 0 && r.laps >= target && !inactive;
+      const canMeasure = !inactive && !isDone;
       const statusCls = r.status === 'פעיל' ? 'status-active' : (r.status === 'השלמה' ? 'status-makeup' : 'status-other');
       const placeholder = (TABLES[t.metric]?.isTime) ? 'ד:ש' : 'תוצאה';
       const rowClick = (t.type === 'timed' && canMeasure) ? `onclick="recordLap('${r.studentId}')"` : '';
 
       return `
-        <div class="student-item ${t.type === 'timed' && canMeasure ? 'tap-row' : ''} ${isDone ? 'finished' : (canMeasure ? '' : 'locked')}" ${rowClick}>
+        <div class="student-item ${t.type === 'timed' && canMeasure ? 'tap-row' : ''} ${isDone ? 'finished' : (inactive ? 'locked' : '')}" ${rowClick}>
           <div class="student-info">
             <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}">${r.gender === 'M' ? '♂' : '♀'}</span>
             <div>
               <div class="student-name">
                 ${r.name}
                 ${isDone ? `<span class="finish-badge">זמן סופי: ${r.value}</span>` : ''}
+                ${!isDone && r.bestValue ? `<span class="best-badge">שיא: ${r.bestValue}</span>` : ''}
                 ${r.grade ? `<span class="grade-pill">${r.grade}</span>` : ''}
               </div>
               <div class="muted">${t.type === 'timed'
-                ? (isDone ? `סיים מבדק` : (r.value ? `זמן אחרון: ${r.value}` : 'לחץ על השם להקפה'))
+                ? (inactive ? r.status : (isDone ? `סיים מבדק` : (r.value && r.laps > 0 ? `זמן אחרון: ${r.value}` : (r.bestValue ? 'מקצה שיפור — לחץ להקפה' : 'לחץ על השם להקפה'))))
                 : (r.value ? `תוצאה: ${r.value}` : 'לא הוזן')}</div>
             </div>
           </div>
@@ -1157,8 +1232,9 @@
               <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
             </select>
             ${t.type === 'timed'
-              ? `<span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
-              : `<input class="count-input" placeholder="${placeholder}" ${(r.status === 'פעיל' || r.status === 'השלמה') ? '' : 'disabled'} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
+              ? `${isDone ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
+                 <span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
+              : `<input class="count-input" placeholder="${placeholder}" ${inactive ? 'disabled' : ''} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
             }
           </div>
         </div>`;
@@ -1214,7 +1290,7 @@
     return map;
   }
 
-  // --- History (כולל מחיקה) ---
+  // --- History ---
   function renderHistory() {
     const wrap = document.getElementById('history-groups');
     const grouped = groupTestsByClass();
@@ -1231,7 +1307,7 @@
             <div class="test-item">
               <div><strong>${t.name}</strong><div class="muted">${t.date} • ${t.type === 'timed' ? 'זמן והקפות' : 'הזנה ידנית'}</div></div>
               <div class="actions-row">
-                <button type="button" class="btn-secondary btn-xs" onclick="openExistingTestForMakeup('${t.id}')">עריכה / השלמה</button>
+                <button type="button" class="btn-secondary btn-xs" onclick="openExistingTestForMakeup('${t.id}')">עריכה / שיפור</button>
                 <button type="button" class="btn-secondary btn-danger btn-xs" onclick="deleteTest('${t.id}')">מחק</button>
               </div>
             </div>`).join('')}
@@ -1239,7 +1315,7 @@
       </div>`).join('');
   }
 
-  // --- Grades & Scoped CSV Exports ---
+  // --- Grades & Scoped CSV ---
   function downloadCSV(filename, content) {
     const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
