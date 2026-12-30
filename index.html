@@ -35,30 +35,32 @@
       background: rgba(7, 13, 25, 0.94);
       backdrop-filter: blur(10px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 14px;
+      padding: 10px 12px;
       display: flex; align-items: center; justify-content: space-between; gap: 6px;
     }
     .brand { display: flex; align-items: center; gap: 8px; }
     .brand-icon {
-      width: 36px; height: 36px; border-radius: 10px;
+      width: 34px; height: 34px; border-radius: 10px;
       background: var(--accent); color: #052e23;
       display: flex; align-items: center; justify-content: center;
-      font-weight: 800; font-size: 17px;
+      font-weight: 800; font-size: 16px;
     }
-    .brand h1 { font-size: 17px; line-height: 1.1; }
-    .brand small { color: var(--muted); font-size: 11px; }
-    .top-tools { display: flex; gap: 6px; align-items: center; }
+    .brand h1 { font-size: 16px; line-height: 1.1; }
+    .brand small { color: var(--muted); font-size: 10.5px; }
+    .top-tools { display: flex; gap: 5px; align-items: center; }
     .btn-pill {
-      border: none; border-radius: 999px; padding: 7px 11px;
-      font-weight: 700; font-size: 12px; cursor: pointer;
+      border: none; border-radius: 999px; padding: 6px 10px;
+      font-weight: 700; font-size: 11.5px; cursor: pointer; white-space: nowrap;
     }
+    .btn-cloud { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+    .btn-cloud.connected { background: rgba(0, 212, 160, 0.16); color: var(--accent); border-color: rgba(0, 212, 160, 0.4); }
     .btn-whistle { background: #eab308; color: #1e1b04; }
     .btn-whistle.muted-state { background: #334155; color: #94a3b8; }
     .btn-timer { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
     .btn-icon {
       background: var(--card-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 999px;
-      width: 32px; height: 32px; cursor: pointer; font-size: 14px;
+      width: 30px; height: 30px; cursor: pointer; font-size: 13px;
     }
 
     main { padding: 14px; max-width: 680px; margin: 0 auto; }
@@ -87,7 +89,7 @@
       padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
-    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; }
+    label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; text-align: right; }
     input, select, textarea {
       width: 100%; background: var(--bg); color: var(--text);
       border: 1px solid var(--border); border-radius: 10px;
@@ -256,6 +258,7 @@
     .muted { color: var(--muted); font-size: 12px; }
     .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); white-space: nowrap; }
     .grade-badge { background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
+    .auth-error { color: #fca5a5; font-size: 12.5px; margin-top: 8px; min-height: 18px; }
   </style>
 </head>
 <body>
@@ -269,6 +272,7 @@
     </div>
   </div>
   <div class="top-tools">
+    <button type="button" class="btn-pill btn-cloud" id="cloud-btn" onclick="openAccountModal()">☁ התחבר</button>
     <button type="button" class="btn-pill btn-timer" onclick="openFreeTimer()">טיימר</button>
     <button type="button" class="btn-pill btn-whistle" id="whistle-btn" onclick="playWhistle()">משרוקית</button>
     <button type="button" class="btn-icon" id="whistle-mute-btn" title="הפעל/בטל משרוקית" onclick="toggleWhistleMute()">🔊</button>
@@ -394,6 +398,42 @@
   <button type="button" class="nav-btn" data-tab="tables" onclick="switchTab('tables')"><span class="ico">📊</span><span>טבלאות</span></button>
 </nav>
 
+<!-- חלון חשבון ענן (שם משתמש + סיסמה בלבד) -->
+<div id="modal-account" class="modal-backdrop">
+  <div class="modal" style="text-align:center;">
+    <h3 style="margin-bottom:8px;">סנכרון ענן (חשבון אישי)</h3>
+
+    <div id="account-logged-out">
+      <p class="muted" style="margin-bottom:10px; font-size:12.5px; line-height:1.4;">
+        בחר שם משתמש (או כינוי באנגלית/מספרים) וסיסמה (לפחות 6 תווים) כדי לשמור את הנתונים שלך בענן ולפתוח אותם גם מהמחשב וגם מהטלפון.
+      </p>
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="auth-mode-login" onclick="setAuthMode('login')">התחברות</button>
+        <button type="button" class="mode-btn" id="auth-mode-register" onclick="setAuthMode('register')">יצירת חשבון</button>
+      </div>
+      <label>שם משתמש / כינוי</label>
+      <input id="auth-username" placeholder="למשל: yair88" autocomplete="username" />
+      <label>סיסמה (6 תווים לפחות)</label>
+      <input id="auth-password" type="password" placeholder="••••••" autocomplete="current-password" />
+      <div id="auth-error" class="auth-error"></div>
+      <button type="button" class="btn-primary" id="auth-submit-btn" style="margin-top:8px;" onclick="submitAuth()">התחבר</button>
+    </div>
+
+    <div id="account-logged-in" style="display:none;">
+      <p style="margin-bottom:4px; color:var(--muted); font-size:12px;">מחובר בתור:</p>
+      <p id="account-user-name" style="font-weight:800; font-size:18px; color:var(--accent); margin-bottom:6px;"></p>
+      <p id="account-sync-status" class="muted" style="margin-bottom:14px;">מסונכרן לענן ✓</p>
+      <div class="row" style="margin-bottom:10px;">
+        <button type="button" class="btn-secondary" onclick="pullFromCloud(true)">משוך מהענן</button>
+        <button type="button" class="btn-secondary" onclick="pushToCloud(true)">גבה לענן עכשיו</button>
+      </div>
+      <button type="button" class="btn-secondary btn-danger" style="width:100%;" onclick="signOutCloud()">התנתק מהחשבון</button>
+    </div>
+
+    <button type="button" class="btn-secondary" style="width:100%; margin-top:12px;" onclick="closeModal('modal-account')">סגור</button>
+  </div>
+</div>
+
 <div id="modal-new-test" class="modal-backdrop">
   <div class="modal">
     <h3 style="margin-bottom:8px;">יצירת מבדק חדש</h3>
@@ -466,7 +506,34 @@
   </div>
 </div>
 
+<!-- Firebase Compat SDKs -->
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+
 <script>
+  // === הגדרות Firebase שלך ===
+  const firebaseConfig = {
+    apiKey: "AIzaSyC9r6Z0343s-xafg9rJ5U2qIrIXQZZ_bJQ",
+    authDomain: "medida-e5784.firebaseapp.com",
+    projectId: "medida-e5784",
+    storageBucket: "medida-e5784.firebasestorage.app",
+    messagingSenderId: "439112365779",
+    appId: "1:439112365779:web:e69cb5fea1b48f3a2b0626",
+    measurementId: "G-HLYWLCW2QP"
+  };
+
+  let auth = null, db = null, currentUser = null, cloudReady = false;
+  let authMode = 'login';
+  let cloudSaveTimer = null;
+
+  try {
+    firebase.initializeApp(firebaseConfig);
+    auth = firebase.auth();
+    db = firebase.firestore();
+    cloudReady = true;
+  } catch (e) { console.warn('Firebase init error:', e); }
+
   const GRADE_TO_BAND = {
     "ז'": '7-8', "ח'": '7-8',
     "ט'": '9-10', "י'": '9-10',
@@ -715,7 +782,149 @@
   let openClasses = new Set();
   let undoStack = [];
 
-  function persist() { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); }
+  function persist() {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    scheduleCloudSave();
+  }
+
+  // --- Cloud Auth & Sync (Username + Password via internal @medida.local) ---
+  function usernameToEmail(username) {
+    const clean = String(username || '').trim().toLowerCase().replace(/\s+/g, '_');
+    return `${encodeURIComponent(clean)}@medida.local`;
+  }
+
+  function emailToUsername(email) {
+    if (!email) return '';
+    return decodeURIComponent(String(email).split('@')[0]);
+  }
+
+  function setAuthMode(mode) {
+    authMode = mode;
+    document.getElementById('auth-mode-login').classList.toggle('active', mode === 'login');
+    document.getElementById('auth-mode-register').classList.toggle('active', mode === 'register');
+    document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'התחבר' : 'צור חשבון חדש';
+    document.getElementById('auth-error').textContent = '';
+  }
+
+  function openAccountModal() {
+    document.getElementById('auth-error').textContent = '';
+    document.getElementById('modal-account').classList.add('open');
+  }
+
+  function updateCloudUI() {
+    const btn = document.getElementById('cloud-btn');
+    const outBox = document.getElementById('account-logged-out');
+    const inBox = document.getElementById('account-logged-in');
+    if (currentUser) {
+      const uname = emailToUsername(currentUser.email);
+      btn.textContent = `☁ ${uname}`;
+      btn.classList.add('connected');
+      outBox.style.display = 'none';
+      inBox.style.display = 'block';
+      document.getElementById('account-user-name').textContent = uname;
+    } else {
+      btn.textContent = '☁ התחבר';
+      btn.classList.remove('connected');
+      outBox.style.display = 'block';
+      inBox.style.display = 'none';
+    }
+  }
+
+  async function submitAuth() {
+    if (!cloudReady) return;
+    const uname = document.getElementById('auth-username').value.trim();
+    const pass = document.getElementById('auth-password').value;
+    const errEl = document.getElementById('auth-error');
+    errEl.textContent = '';
+
+    if (!uname) { errEl.textContent = 'יש להזין שם משתמש / כינוי'; return; }
+    if (pass.length < 6) { errEl.textContent = 'הסיסמה חייבת להכיל לפחות 6 תווים'; return; }
+
+    const fakeEmail = usernameToEmail(uname);
+    try {
+      if (authMode === 'register') {
+        await auth.createUserWithEmailAndPassword(fakeEmail, pass);
+      } else {
+        await auth.signInWithEmailAndPassword(fakeEmail, pass);
+      }
+      document.getElementById('auth-password').value = '';
+    } catch (err) {
+      if (err.code === 'auth/email-already-in-use') errEl.textContent = 'שם המשתמש הזה כבר תפוס — בחר כינוי אחר או עבור להתחברות';
+      else if (err.code === 'auth/invalid-credential' || err.code === 'auth/wrong-password' || err.code === 'auth/user-not-found') errEl.textContent = 'שם משתמש או סיסמה שגויים';
+      else if (err.code === 'auth/invalid-email') errEl.textContent = 'השתמש באותיות אנגליות, ספרות או קו תחתון בשם המשתמש';
+      else errEl.textContent = 'שגיאה: ' + (err.message || err.code);
+    }
+  }
+
+  function scheduleCloudSave() {
+    if (!cloudReady || !currentUser) return;
+    clearTimeout(cloudSaveTimer);
+    cloudSaveTimer = setTimeout(() => pushToCloud(false), 1200);
+  }
+
+  async function pushToCloud(showMsg) {
+    if (!cloudReady || !currentUser) return;
+    const statusEl = document.getElementById('account-sync-status');
+    try {
+      if (statusEl) statusEl.textContent = 'שומר לענן...';
+      await db.collection('users').doc(currentUser.uid).set({
+        classes: state.classes,
+        tests: state.tests,
+        whistleMuted: state.whistleMuted,
+        updatedAt: firebase.firestore.FieldValue.serverTimestamp()
+      }, { merge: true });
+      if (statusEl) statusEl.textContent = 'מסונכרן לענן ✓';
+      if (showMsg) alert('הנתונים גובו לענן בהצלחה!');
+    } catch (e) {
+      if (statusEl) statusEl.textContent = 'שגיאה בשמירה לענן';
+      if (showMsg) alert('לא ניתן לשמור לענן כרגע (בדוק חיבור אינטרנט).');
+    }
+  }
+
+  async function pullFromCloud(showMsg) {
+    if (!cloudReady || !currentUser) return;
+    const statusEl = document.getElementById('account-sync-status');
+    try {
+      if (statusEl) statusEl.textContent = 'טוען מהענן...';
+      const snap = await db.collection('users').doc(currentUser.uid).get();
+      if (snap.exists) {
+        const data = snap.data();
+        if (data.classes) state.classes = data.classes;
+        if (Array.isArray(data.tests)) state.tests = data.tests;
+        if (typeof data.whistleMuted === 'boolean') state.whistleMuted = data.whistleMuted;
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        syncWhistleUI();
+        renderMeasure();
+        renderClasses();
+        renderHistory();
+        renderGrades();
+        if (statusEl) statusEl.textContent = 'מסונכרן לענן ✓';
+        if (showMsg) alert('הנתונים נמשכו מהענן בהצלחה!');
+      } else {
+        // משתמש חדש בענן — מגבה מיד את מה שכבר נמצא על הטלפון
+        await pushToCloud(false);
+        if (showMsg) alert('נוצר גיבוי ראשוני בענן עם הנתונים שלך.');
+      }
+    } catch (e) {
+      if (statusEl) statusEl.textContent = 'שגיאה במשיכה מהענן';
+      if (showMsg) alert('לא ניתן למשוך מהענן כרגע.');
+    }
+  }
+
+  async function signOutCloud() {
+    if (!cloudReady) return;
+    await auth.signOut();
+  }
+
+  if (cloudReady) {
+    auth.onAuthStateChanged(async (user) => {
+      currentUser = user;
+      updateCloudUI();
+      if (user) {
+        await pullFromCloud(false);
+      }
+    });
+  }
 
   function syncUndoBtn() {
     const btn = document.getElementById('undo-btn');
@@ -802,20 +1011,20 @@
     ensureTimerState();
     if (state.sw.running) { state.sw.elapsed += Date.now() - state.sw.startTime; state.sw.running = false; state.sw.startTime = 0; }
     else { state.sw.startTime = Date.now(); state.sw.running = true; }
-    persist(); syncStopwatchUI();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncStopwatchUI();
   }
   function resetStopwatch() {
     ensureTimerState();
     clearInterval(swInterval); swInterval = null;
     state.sw = { running: false, startTime: 0, elapsed: 0 };
-    persist(); syncStopwatchUI();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncStopwatchUI();
   }
 
   function setFreeTimerMode(mode) {
     ensureTimerState();
     resetFreeTimer();
     state.ft.mode = mode;
-    persist();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     syncFreeTimerUI();
   }
   function applyCountdownInput() {
@@ -824,7 +1033,7 @@
     const s = Math.max(0, Math.min(59, parseInt(document.getElementById('ft-set-sec').value) || 0));
     state.ft.targetMs = (m * 60 + s) * 1000;
     if (!state.ft.running) state.ft.elapsed = 0;
-    persist();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     syncFreeTimerUI();
   }
   function syncFreeTimerUI() {
@@ -854,7 +1063,7 @@
         if (state.ft.mode === 'down' && rem <= 0) {
           clearInterval(ftInterval); ftInterval = null;
           state.ft.running = false; state.ft.elapsed = state.ft.targetMs; state.ft.startTime = 0;
-          persist();
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
           playWhistle();
           syncFreeTimerUI();
         }
@@ -872,13 +1081,13 @@
     }
     if (state.ft.running) { state.ft.elapsed += Date.now() - state.ft.startTime; state.ft.running = false; state.ft.startTime = 0; }
     else { state.ft.startTime = Date.now(); state.ft.running = true; }
-    persist(); syncFreeTimerUI();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncFreeTimerUI();
   }
   function resetFreeTimer() {
     ensureTimerState();
     clearInterval(ftInterval); ftInterval = null;
     state.ft.running = false; state.ft.startTime = 0; state.ft.elapsed = 0;
-    persist(); syncFreeTimerUI();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncFreeTimerUI();
   }
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden) { syncStopwatchUI(); syncFreeTimerUI(); }
