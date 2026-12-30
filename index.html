@@ -125,6 +125,22 @@
       background: #0d1626;
       cursor: default;
     }
+    .note-input {
+      width: 100%;
+      margin-top: 6px;
+      padding: 6px 10px;
+      font-size: 12.5px;
+      border-radius: 8px;
+      background: rgba(7, 13, 25, 0.7);
+      border: 1px solid var(--border);
+      color: var(--text);
+    }
+    .note-input::placeholder { color: #64748b; }
+    .add-student-bar {
+      display: flex; gap: 6px; align-items: center;
+      margin-bottom: 10px; padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
     .finish-badge {
       background: rgba(0, 212, 160, 0.14);
       color: var(--accent);
@@ -337,7 +353,7 @@
 
   <!-- מסך ציונים -->
   <section id="screen-grades" class="screen">
-    <h3 style="margin-bottom:10px;">ציונים וייצוא CSV לפי כיתה</h3>
+    <h3 style="margin-bottom:10px;">ציונים, הערות וייצוא CSV</h3>
     <div id="grades-groups"></div>
   </section>
 
@@ -889,7 +905,7 @@
         if (!test.results.some(r => r.studentId === s.id)) {
           test.results.push({
             studentId: s.id, name: s.name, gender: s.gender,
-            status: 'חסר', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: ''
+            status: 'חסר', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: '', note: ''
           });
         }
       });
@@ -898,7 +914,7 @@
     if (state.activeTest) addMissing(state.activeTest);
   }
 
-  // --- Classes ---
+  // --- Classes (כולל הוספה, עריכה ומחיקה של תלמידים קיימים) ---
   function importNamesFromFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -933,6 +949,59 @@
     syncClassStudentsToTests(name);
     document.getElementById('new-class-name').value = '';
     document.getElementById('new-class-students').value = '';
+    persist();
+    renderClasses();
+  }
+
+  function addSingleStudentToClass(cls, idx) {
+    const nameInput = document.getElementById(`add_stu_name_${idx}`);
+    const genderInput = document.getElementById(`add_stu_gender_${idx}`);
+    const name = nameInput ? nameInput.value.trim() : '';
+    const gender = genderInput ? genderInput.value : 'M';
+    if (!name || !state.classes[cls]) return;
+    state.classes[cls].students.push({
+      id: 's_' + Date.now() + '_' + Math.random().toString(36).slice(2,6),
+      name, gender
+    });
+    syncClassStudentsToTests(cls);
+    openClasses.add(cls);
+    persist();
+    renderClasses();
+  }
+
+  function editStudentName(cls, sid) {
+    if (!state.classes[cls]) return;
+    const s = state.classes[cls].students.find(x => x.id === sid);
+    if (!s) return;
+    const nextName = prompt('ערוך שם תלמיד:', s.name);
+    if (nextName === null) return;
+    const trimmed = nextName.trim();
+    if (!trimmed) return;
+    s.name = trimmed;
+    state.tests.forEach(t => {
+      if (t.className !== cls) return;
+      const r = t.results.find(x => x.studentId === sid);
+      if (r) r.name = trimmed;
+    });
+    if (state.activeTest && state.activeTest.className === cls) {
+      const r = state.activeTest.results.find(x => x.studentId === sid);
+      if (r) r.name = trimmed;
+    }
+    openClasses.add(cls);
+    persist();
+    renderClasses();
+  }
+
+  function removeStudentFromClass(cls, sid) {
+    if (!state.classes[cls]) return;
+    const s = state.classes[cls].students.find(x => x.id === sid);
+    if (!s) return;
+    if (!confirm(`להסיר את ${s.name} מכיתה ${cls}?`)) return;
+    state.classes[cls].students = state.classes[cls].students.filter(x => x.id !== sid);
+    if (state.activeTest && state.activeTest.className === cls) {
+      state.activeTest.results = state.activeTest.results.filter(x => x.studentId !== sid);
+    }
+    openClasses.add(cls);
     persist();
     renderClasses();
   }
@@ -981,7 +1050,7 @@
     const wrap = document.getElementById('classes-list');
     const keys = Object.keys(state.classes);
     if (!keys.length) { wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין.</div>'; return; }
-    wrap.innerHTML = keys.map(cls => {
+    wrap.innerHTML = keys.map((cls, idx) => {
       const c = state.classes[cls];
       const isOpen = openClasses.has(cls);
       return `
@@ -995,17 +1064,33 @@
         </div>
         <div class="accordion-body ${isOpen ? 'open' : ''}">
           <div class="card" style="padding:10px;">
+            <div class="add-student-bar">
+              <input id="add_stu_name_${idx}" placeholder="הוסף תלמיד חדש..." style="padding:7px 10px; font-size:13px;" />
+              <select id="add_stu_gender_${idx}" style="width:auto; padding:7px 6px; font-size:12px;">
+                <option value="M">♂</option>
+                <option value="F">♀</option>
+              </select>
+              <button type="button" class="btn-secondary btn-xs" data-cls="${cls}" onclick="addSingleStudentToClass(this.dataset.cls, ${idx})">+ הוסף</button>
+            </div>
             <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
               <button type="button" class="btn-secondary btn-danger btn-xs" data-cls="${cls}" onclick="deleteClass(this.dataset.cls)">מחק כיתה</button>
             </div>
             ${c.students.map(s => `
-              <div class="student-item">
-                <span class="student-name">${s.name}</span>
-                <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
-                        data-cls="${cls}" data-sid="${s.id}"
-                        onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
-                  ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
-                </button>
+              <div class="student-item" style="flex-wrap:nowrap;">
+                <span class="student-name" style="flex:1;">${s.name}</span>
+                <div class="actions-row" style="flex-wrap:nowrap;">
+                  <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                          data-cls="${cls}" data-sid="${s.id}"
+                          onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
+                    ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
+                  </button>
+                  <button type="button" class="btn-secondary btn-xs" title="ערוך שם"
+                          data-cls="${cls}" data-sid="${s.id}"
+                          onclick="editStudentName(this.dataset.cls, this.dataset.sid)">✎</button>
+                  <button type="button" class="btn-secondary btn-danger btn-xs" title="הסר תלמיד"
+                          data-cls="${cls}" data-sid="${s.id}"
+                          onclick="removeStudentFromClass(this.dataset.cls, this.dataset.sid)">🗑</button>
+                </div>
               </div>
             `).join('')}
           </div>
@@ -1042,7 +1127,7 @@
 
     const results = state.classes[cls].students.map(s => ({
       studentId: s.id, name: s.name, gender: s.gender,
-      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: ''
+      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: '', note: ''
     }));
 
     state.activeTest = {
@@ -1083,7 +1168,6 @@
     const t = state.activeTest;
     const r = t.results.find(x => x.studentId === studentId);
     if (!r) return;
-    // שומר את השיא הקודם לפני איפוס ההקפות
     if (r.value) {
       if (!r.bestValue || isNewValueBetter(t.metric, r.value, r.bestValue)) {
         r.bestValue = r.value;
@@ -1117,21 +1201,17 @@
       : formatMinSec(r.lastTimeMs);
     const attemptGrade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, attemptVal) : '';
 
-    // אם התלמיד סיים את הקפות היעד במקצה שיפור — משווים לשיא הקודם
     const reachedTarget = t.targetLaps && r.laps >= t.targetLaps;
     if (reachedTarget && r.bestValue) {
       if (isNewValueBetter(t.metric, attemptVal, r.bestValue)) {
         r.value = attemptVal;
         r.grade = attemptGrade;
-        r.bestValue = '';
-        r.bestGrade = '';
       } else {
-        // לא שיפר — שומר את התוצאה והציון הקודמים
         r.value = r.bestValue;
         r.grade = r.bestGrade;
-        r.bestValue = '';
-        r.bestGrade = '';
       }
+      r.bestValue = '';
+      r.bestGrade = '';
     } else {
       r.value = attemptVal;
       r.grade = attemptGrade;
@@ -1182,7 +1262,6 @@
     const isInactive = (r) => r.status !== 'פעיל' && r.status !== 'השלמה';
 
     const sorted = [...t.results].sort((a, b) => {
-      // 1. לא פעילים (פצוע/חסר/פטור) תמיד בתחתית
       const aInact = isInactive(a);
       const bInact = isInactive(b);
       if (aInact !== bInact) return aInact ? 1 : -1;
@@ -1190,7 +1269,6 @@
       if (t.type === 'timed') {
         const aDone = target > 0 && a.laps >= target;
         const bDone = target > 0 && b.laps >= target;
-        // 2. מי שסיים יורד מתחת לפעילים (ומעל לא-פעילים)
         if (aDone !== bDone) return aDone ? 1 : -1;
         if (aDone && bDone) return (a.lastTimeMs || Infinity) - (b.lastTimeMs || Infinity);
         if (b.laps !== a.laps) return b.laps - a.laps;
@@ -1232,7 +1310,7 @@
               <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
             </select>
             ${t.type === 'timed'
-              ? `${isDone ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
+              ? `${(isDone || r.laps > 0) ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
                  <span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
               : `<input class="count-input" placeholder="${placeholder}" ${inactive ? 'disabled' : ''} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
             }
@@ -1315,7 +1393,7 @@
       </div>`).join('');
   }
 
-  // --- Grades & Scoped CSV ---
+  // --- Grades, Notes & Scoped CSV ---
   function downloadCSV(filename, content) {
     const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
@@ -1332,14 +1410,15 @@
       t.results.forEach(r => {
         rows.push({
           student: r.name, gender: r.gender === 'M' ? 'זכר' : 'נקבה',
-          test: t.name, date: t.date, status: r.status, value: r.value || '', grade: r.grade || ''
+          test: t.name, date: t.date, status: r.status,
+          value: r.value || '', grade: r.grade || '', note: (r.note || '').replace(/"/g, '""')
         });
       });
     });
     rows.sort((a, b) => a.student.localeCompare(b.student, 'he') || a.test.localeCompare(b.test, 'he'));
-    let csv = 'שם תלמיד,מגדר,מבדק,תאריך,סטטוס,תוצאה,ציון\n';
+    let csv = 'שם תלמיד,מגדר,מבדק,תאריך,סטטוס,תוצאה,ציון,הערות\n';
     rows.forEach(r => {
-      csv += `"${r.student}","${r.gender}","${r.test}","${r.date}","${r.status}","${r.value}","${r.grade}"\n`;
+      csv += `"${r.student}","${r.gender}","${r.test}","${r.date}","${r.status}","${r.value}","${r.grade}","${r.note}"\n`;
     });
     downloadCSV(`medida_${cls}_by_student.csv`, csv);
   }
@@ -1347,10 +1426,11 @@
   function exportClassCSVByTest(cls) {
     const classTests = state.tests.filter(t => t.className === cls);
     if (!classTests.length) return;
-    let csv = 'מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון\n';
+    let csv = 'מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון,הערות\n';
     classTests.forEach(t => {
       t.results.forEach(r => {
-        csv += `"${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}"\n`;
+        const note = (r.note || '').replace(/"/g, '""');
+        csv += `"${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
       });
     });
     downloadCSV(`medida_${cls}_by_test.csv`, csv);
@@ -1359,9 +1439,10 @@
   function exportSingleTestCSV(testId) {
     const t = state.tests.find(x => x.id === testId);
     if (!t) return;
-    let csv = 'כיתה,שכבה,מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון\n';
+    let csv = 'כיתה,שכבה,מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון,הערות\n';
     t.results.forEach(r => {
-      csv += `"${t.className}","${t.gradeLevel}","${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}"\n`;
+      const note = (r.note || '').replace(/"/g, '""');
+      csv += `"${t.className}","${t.gradeLevel}","${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
     });
     downloadCSV(`medida_${t.className}_${t.name}.csv`, csv);
   }
@@ -1408,16 +1489,20 @@
               <div class="accordion-body">
                 <div class="card" style="padding:10px;">
                   ${t.results.map(r => `
-                    <div class="student-item" style="flex-wrap:nowrap;">
-                      <div style="flex:1;">
-                        <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
-                        <strong style="margin-right:6px;">${r.name}</strong>
-                        <div class="muted">${r.status}</div>
+                    <div class="student-item" style="flex-direction:column; align-items:stretch;">
+                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                        <div style="flex:1;">
+                          <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
+                          <strong style="margin-right:6px;">${r.name}</strong>
+                          <div class="muted">${r.status}</div>
+                        </div>
+                        <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
+                               onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
+                        <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
+                               onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
                       </div>
-                      <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
-                             onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
-                      <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
-                             onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
+                      <input class="note-input" placeholder="הערה (למשל: השקיע מאוד / מאמץ מלא)" value="${(r.note || '').replace(/"/g, '&quot;')}"
+                             onchange="updateGradeField('${t.id}','${r.studentId}','note',this.value)" />
                     </div>`).join('')}
                 </div>
               </div>
@@ -1476,6 +1561,7 @@
   syncStopwatchUI();
   syncFreeTimerUI();
   renderMeasure();
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('./sw.js').catch(() => {});
   }
