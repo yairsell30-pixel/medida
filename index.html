@@ -962,10 +962,13 @@
   }
 
   function persist() {
+    if (state.activeTest) {
+      const idx = state.tests.findIndex(t => t.id === state.activeTest.id);
+      if (idx >= 0) state.tests[idx] = state.activeTest;
+    }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     scheduleCloudSave();
   }
-
   // --- Theme (Dark / Light) ---
   function syncThemeUI() {
     const isLight = state.theme === 'light';
@@ -1781,6 +1784,31 @@
     renderActiveStudents();
   }
 
+  function promptManualEntry(studentId) {
+    const t = state.activeTest;
+    if (!t) return;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+
+    const target = t.targetLaps || 10;
+    const lapsStr = prompt(`הזן כמות הקפות עבור ${r.name}:`, r.laps > 0 ? r.laps : target);
+    if (lapsStr === null) return;
+    const laps = Math.max(0, parseInt(lapsStr) || 0);
+
+    const isTimeMetric = !!(TABLES[t.metric]?.isTime);
+    const valPrompt = isTimeMetric ? 'הזן זמן (למשל 8:45):' : 'הזן תוצאה:';
+    const valStr = prompt(`${valPrompt} (${r.name})`, r.value || '');
+    if (valStr === null) return;
+
+    r.laps = laps;
+    r.value = String(valStr).trim();
+    r.status = 'השלמה';
+    r.grade = TABLES[t.metric] ? calcAutoGrade(t.metric, r.gender, t.gradeLevel, r.value) : r.grade;
+
+    persist();
+    renderActiveStudents();
+  }
+  
   function changeStatus(studentId, newStatus) {
     const r = state.activeTest.results.find(x => x.studentId === studentId);
     if (!r) return;
@@ -1843,7 +1871,8 @@
               <option value="פטור" ${r.status === 'פטור' ? 'selected' : ''}>פטור</option>
             </select>
             ${t.type === 'timed'
-              ? `${(isDone || r.laps > 0) ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
+              ? `<button type="button" class="btn-secondary btn-xs" title="הזנה ידנית של הקפות ותוצאה" onclick="promptManualEntry('${r.studentId}')">✎ ידני</button>
+                 ${(isDone || r.laps > 0) ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
                  <span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
               : `${t.isTimedMetric ? `<input class="count-input" style="width:62px;" type="number" min="0" placeholder="הקפות" ${inactive ? 'disabled' : ''} value="${r.laps || ''}" onchange="updateManualLaps('${r.studentId}', this.value)" />` : ''}
                  <input class="count-input" placeholder="${placeholder}" ${inactive ? 'disabled' : ''} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
