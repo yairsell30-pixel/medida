@@ -947,8 +947,11 @@
     const sorted = [...new Set(availableGrades)].sort((a, b) => gradeRank(a) - gradeRank(b));
     if (active !== 'all' && !sorted.includes(active)) gradeFilters[section] = 'all';
     const cur = gradeFilters[section];
-    bar.innerHTML = `<button type="button" class="filter-pill ${cur === 'all' ? 'active' : ''}" onclick="setGradeFilter('${section}','all')">הכל</button>` +
-      sorted.map(g => `<button type="button" class="filter-pill ${cur === g ? 'active' : ''}" onclick="setGradeFilter('${section}','${escAttr(g)}')">שכבת ${g}</button>`).join('');
+    bar.innerHTML =
+      `<button type="button" class="filter-pill ${cur === 'all' ? 'active' : ''}" data-section="${section}" data-grade="all" onclick="setGradeFilter(this.dataset.section, this.dataset.grade)">הכל</button>` +
+      sorted.map(g =>
+        `<button type="button" class="filter-pill ${cur === g ? 'active' : ''}" data-section="${section}" data-grade="${escAttr(g)}" onclick="setGradeFilter(this.dataset.section, this.dataset.grade)">שכבת ${g}</button>`
+      ).join('');
   }
 
   function setGradeFilter(section, grade) {
