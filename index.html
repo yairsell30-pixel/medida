@@ -385,7 +385,7 @@
     </div>
   </section>
 
-  <!-- מסך כיתות (נקי עם כפתור יצירה למעלה) -->
+  <!-- מסך כיתות -->
   <section id="screen-classes" class="screen">
     <button type="button" class="btn-primary" style="margin-bottom:14px;" onclick="openCreateClassModal()">+ צור כיתה חדשה</button>
     <div id="classes-list"></div>
@@ -440,7 +440,7 @@
   <button type="button" class="nav-btn" data-tab="tables" onclick="switchTab('tables')"><span class="ico">📊</span><span>טבלאות</span></button>
 </nav>
 
-<!-- חלון הגדרות (תצוגה + משרוקית + חשבון וסנכרון ענן) -->
+<!-- חלון הגדרות -->
 <div id="modal-settings" class="modal-backdrop">
   <div class="modal">
     <h3 style="margin-bottom:12px; text-align:center;">⚙️ הגדרות וחשבון</h3>
@@ -578,6 +578,14 @@
     <div id="nt-target-wrap" style="display:none;">
       <label>מספר הקפות יעד (נעילה וירידה לתחתית בסיום)</label>
       <input id="nt-target" type="number" min="1" value="5" />
+    </div>
+    <label style="display:flex; align-items:center; gap:8px; margin-top:12px; cursor:pointer; color:var(--text);">
+      <input id="nt-manual-past" type="checkbox" style="width:auto;" onchange="onMetricChange()" />
+      <span>מבדק מהעבר (הזנה ידנית של תוצאה והקפות)</span>
+    </label>
+    <div id="nt-past-date-wrap" style="display:none;">
+      <label>תאריך המבדק (לא חובה)</label>
+      <input id="nt-past-date" type="date" />
     </div>
     <div class="row" style="margin-top:16px;">
       <button type="button" class="btn-secondary" onclick="closeModal('modal-new-test')">ביטול</button>
@@ -936,7 +944,7 @@
     if (el) el.style.display = wakeLock ? 'inline-block' : 'none';
   }
 
-  // --- Cloud Auth & Sync (Username + Password via internal @medida.local) ---
+  // --- Cloud Auth & Sync ---
   function usernameToEmail(username) {
     const clean = String(username || '').trim().toLowerCase().replace(/\s+/g, '_');
     return `${encodeURIComponent(clean)}@medida.local`;
@@ -1507,13 +1515,20 @@
     const keys = Object.keys(state.classes);
     if (!keys.length) { alert('צור כיתה קודם בלשונית כיתות'); switchTab('classes'); return; }
     sel.innerHTML = keys.map(k => `<option value="${k}">${k} (שכבה ${state.classes[k].gradeLevel})</option>`).join('');
+    const pastCheck = document.getElementById('nt-manual-past');
+    const pastDate = document.getElementById('nt-past-date');
+    if (pastCheck) pastCheck.checked = false;
+    if (pastDate) pastDate.value = '';
     onMetricChange();
     document.getElementById('modal-new-test').classList.add('open');
   }
 
   function onMetricChange() {
     const m = document.getElementById('nt-metric').value;
+    const isPast = document.getElementById('nt-manual-past')?.checked;
     document.getElementById('nt-target-wrap').style.display = TIMED_METRICS.has(m) ? 'block' : 'none';
+    const dateWrap = document.getElementById('nt-past-date-wrap');
+    if (dateWrap) dateWrap.style.display = isPast ? 'block' : 'none';
   }
 
   function startNewTest() {
@@ -1521,9 +1536,16 @@
     const metric = document.getElementById('nt-metric').value;
     const labelEl = document.getElementById('nt-metric');
     const name = document.getElementById('nt-name').value.trim() || labelEl.options[labelEl.selectedIndex].text;
-    const isTimed = TIMED_METRICS.has(metric);
+
+    const isManualPast = document.getElementById('nt-manual-past')?.checked;
+    const isTimedMetric = TIMED_METRICS.has(metric);
+    const isTimed = isTimedMetric && !isManualPast;
     const targetLaps = parseInt(document.getElementById('nt-target').value) || 5;
     const gradeLevel = state.classes[cls].gradeLevel;
+    const rawDate = document.getElementById('nt-past-date')?.value;
+    const displayDate = (isManualPast && rawDate)
+      ? new Date(rawDate + 'T00:00:00').toLocaleDateString('he-IL')
+      : new Date().toLocaleDateString('he-IL');
 
     const results = state.classes[cls].students.map(s => ({
       studentId: s.id, name: s.name, gender: s.gender,
@@ -1532,8 +1554,11 @@
 
     state.activeTest = {
       id: 't_' + Date.now(), className: cls, gradeLevel, name, metric,
-      type: isTimed ? 'timed' : 'untimed', targetLaps,
-      date: new Date().toLocaleDateString('he-IL'), results
+      type: isTimed ? 'timed' : 'untimed',
+      isTimedMetric,
+      targetLaps,
+      date: displayDate,
+      results
     };
     resetStopwatch();
     undoStack = [];
@@ -1646,6 +1671,15 @@
     renderActiveStudents();
   }
 
+  function updateManualLaps(studentId, lapsVal) {
+    const t = state.activeTest;
+    const r = t.results.find(x => x.studentId === studentId);
+    if (!r) return;
+    r.laps = Math.max(0, parseInt(lapsVal) || 0);
+    persist();
+    renderActiveStudents();
+  }
+
   function changeStatus(studentId, newStatus) {
     const r = state.activeTest.results.find(x => x.studentId === studentId);
     if (!r) return;
@@ -1710,7 +1744,8 @@
             ${t.type === 'timed'
               ? `${(isDone || r.laps > 0) ? `<button type="button" class="btn-retry" title="איפוס הקפות למקצה שיפור" onclick="resetStudentForImprovement('${r.studentId}')">↻ שיפור</button>` : ''}
                  <span class="lap-counter-pill ${isDone ? 'done' : ''}">${isDone ? `סיים ✓` : `${r.laps} / ${target || '∞'}`}</span>`
-              : `<input class="count-input" placeholder="${placeholder}" ${inactive ? 'disabled' : ''} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
+              : `${t.isTimedMetric ? `<input class="count-input" style="width:62px;" type="number" min="0" placeholder="הקפות" ${inactive ? 'disabled' : ''} value="${r.laps || ''}" onchange="updateManualLaps('${r.studentId}', this.value)" />` : ''}
+                 <input class="count-input" placeholder="${placeholder}" ${inactive ? 'disabled' : ''} value="${r.value}" onchange="updateManualValue('${r.studentId}', this.value)" />`
             }
           </div>
         </div>`;
@@ -1801,7 +1836,7 @@
   }
 
   function formatLapsText(t, r) {
-    if (t.type !== 'timed') return '';
+    if (t.type !== 'timed' && !t.isTimedMetric) return '';
     const done = r.laps || 0;
     const target = t.targetLaps || 0;
     if (target > 0) {
@@ -1901,8 +1936,8 @@
                 <div class="card" style="padding:10px;">
                   ${t.results.map(r => {
                     const lapsText = formatLapsText(t, r);
-                    const isPartial = t.type === 'timed' && (t.targetLaps || 0) > 0 && (r.laps || 0) > 0 && (r.laps || 0) < t.targetLaps;
-                    const isFull = t.type === 'timed' && (t.targetLaps || 0) > 0 && (r.laps || 0) >= t.targetLaps;
+                    const isPartial = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) > 0 && (r.laps || 0) < t.targetLaps;
+                    const isFull = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) >= t.targetLaps;
                     return `
                     <div class="student-item" style="flex-direction:column; align-items:stretch;">
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
