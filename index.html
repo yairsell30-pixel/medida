@@ -19,6 +19,21 @@
       --girl: #f472b6;
       --girl-bg: rgba(244, 114, 182, 0.16);
       --border: rgba(255, 255, 255, 0.08);
+      body.light-mode {
+      --bg: #f1f5f9;
+      --card: #ffffff;
+      --card-2: #e2e8f0;
+      --accent: #059669;
+      --text: #0f172a;
+      --muted: #475569;
+      --border: rgba(15, 23, 42, 0.14);
+    }
+    body.light-mode header { background: rgba(241, 245, 249, 0.94); }
+    body.light-mode nav.bottom-nav { background: #ffffff; }
+    body.light-mode .student-item.locked { background: #cbd5e1; }
+    body.light-mode .student-item.finished { background: #ecfdf5; border-color: rgba(5, 150, 105, 0.4); }
+    body.light-mode .note-input { background: #ffffff; color: #0f172a; }
+    body.light-mode .note-input::placeholder { color: #64748b; }
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
@@ -47,21 +62,28 @@
     }
     .brand h1 { font-size: 16px; line-height: 1.1; }
     .brand small { color: var(--muted); font-size: 10.5px; }
-    .top-tools { display: flex; gap: 5px; align-items: center; }
+    .top-tools { display: flex; gap: 6px; align-items: center; }
     .btn-pill {
-      border: none; border-radius: 999px; padding: 6px 10px;
-      font-weight: 700; font-size: 11.5px; cursor: pointer; white-space: nowrap;
+      border: none; border-radius: 999px; padding: 6px 11px;
+      font-weight: 700; font-size: 12px; cursor: pointer; white-space: nowrap;
     }
-    .btn-cloud { background: rgba(56, 189, 248, 0.16); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
-    .btn-cloud.connected { background: rgba(0, 212, 160, 0.16); color: var(--accent); border-color: rgba(0, 212, 160, 0.4); }
     .btn-whistle { background: #eab308; color: #1e1b04; }
     .btn-whistle.muted-state { background: #334155; color: #94a3b8; }
     .btn-timer { background: var(--card-2); color: var(--text); border: 1px solid var(--border); }
-    .btn-icon {
+    .btn-settings {
       background: var(--card-2); color: var(--text);
       border: 1px solid var(--border); border-radius: 999px;
-      width: 30px; height: 30px; cursor: pointer; font-size: 13px;
+      width: 34px; height: 34px; cursor: pointer; font-size: 16px;
+      display: flex; align-items: center; justify-content: center;
+      position: relative;
     }
+    .btn-settings .cloud-dot {
+      position: absolute; top: 3px; right: 3px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent); border: 1.5px solid var(--card-2);
+      display: none;
+    }
+    .btn-settings.connected .cloud-dot { display: block; }
 
     main { padding: 14px; max-width: 680px; margin: 0 auto; }
     .screen { display: none; }
@@ -161,6 +183,25 @@
       font-weight: 700;
       margin-right: 4px;
     }
+    .laps-badge {
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 7px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.16);
+      color: #cbd5e1;
+      margin-right: 4px;
+      display: inline-block;
+    }
+    .laps-badge.partial {
+      background: rgba(251, 191, 36, 0.16);
+      color: #fde68a;
+      border: 1px solid rgba(251, 191, 36, 0.35);
+    }
+    .laps-badge.full {
+      background: rgba(0, 212, 160, 0.14);
+      color: var(--accent);
+    }
     .lap-counter-pill {
       background: rgba(0, 212, 160, 0.14);
       color: var(--accent);
@@ -255,10 +296,35 @@
       border-radius: 16px; padding: 18px; width: 100%; max-width: 440px;
       max-height: 90vh; overflow-y: auto;
     }
+    .settings-section {
+      background: var(--card-2);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      margin-bottom: 12px;
+      text-align: right;
+    }
+    .settings-section h4 {
+      font-size: 14px;
+      margin-bottom: 8px;
+      color: var(--text);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
     .muted { color: var(--muted); font-size: 12px; }
     .badge { font-size: 11px; padding: 2px 8px; border-radius: 999px; background: rgba(255,255,255,0.08); white-space: nowrap; }
     .grade-badge { background: rgba(148,163,184,0.14); color: #cbd5e1; border: 1px solid rgba(148,163,184,0.25); }
     .auth-error { color: #fca5a5; font-size: 12.5px; margin-top: 8px; min-height: 18px; }
+    .wake-pill {
+      display: inline-block;
+      margin-top: 6px;
+      font-size: 11px;
+      color: #6ee7b7;
+      background: rgba(0, 212, 160, 0.12);
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
   </style>
 </head>
 <body>
@@ -272,10 +338,11 @@
     </div>
   </div>
   <div class="top-tools">
-    <button type="button" class="btn-pill btn-cloud" id="cloud-btn" onclick="openAccountModal()">☁ התחבר</button>
     <button type="button" class="btn-pill btn-timer" onclick="openFreeTimer()">טיימר</button>
     <button type="button" class="btn-pill btn-whistle" id="whistle-btn" onclick="playWhistle()">משרוקית</button>
-    <button type="button" class="btn-icon" id="whistle-mute-btn" title="הפעל/בטל משרוקית" onclick="toggleWhistleMute()">🔊</button>
+    <button type="button" class="btn-settings" id="settings-btn" title="הגדרות וחשבון" onclick="openSettingsModal()">
+      ⚙️<span class="cloud-dot"></span>
+    </button>
   </div>
 </header>
 
@@ -298,6 +365,7 @@
         </div>
         <div id="stopwatch-area">
           <div class="stopwatch-time" id="sw-display">00:00.0</div>
+          <div id="wakelock-indicator" class="wake-pill" style="display:none;">🔆 מסך נשאר דולק בזמן המדידה</div>
           <div class="row" style="margin-top:10px;">
             <button type="button" class="btn-primary" id="sw-toggle-btn" onclick="toggleStopwatch()">התחל</button>
             <button type="button" class="btn-secondary" onclick="resetStopwatch()">אפס</button>
@@ -317,35 +385,9 @@
     </div>
   </section>
 
-  <!-- מסך כיתות -->
+  <!-- מסך כיתות (נקי עם כפתור יצירה למעלה) -->
   <section id="screen-classes" class="screen">
-    <div class="card">
-      <h3>הוספת כיתה / תלמידים (ז'-י"ב)</h3>
-      <div class="row">
-        <div>
-          <label>שם הכיתה (למשל ט'8)</label>
-          <input id="new-class-name" placeholder="למשל: ט'8" />
-        </div>
-        <div>
-          <label>שכבת גיל</label>
-          <select id="new-class-grade">
-            <option value="ז'">כיתה ז'</option>
-            <option value="ח'">כיתה ח'</option>
-            <option value="ט'" selected>כיתה ט'</option>
-            <option value="י'">כיתה י'</option>
-            <option value="יא'">כיתה יא'</option>
-            <option value="יב'">כיתה יב'</option>
-          </select>
-        </div>
-      </div>
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
-        <label style="margin:0;">שמות תלמידים (שם בכל שורה או מופרד בפסיק)</label>
-        <label for="import-names-file" class="btn-secondary btn-xs" style="margin:0; cursor:pointer;">📄 ייבא מקובץ</label>
-        <input id="import-names-file" type="file" accept=".csv,.txt" style="display:none;" onchange="importNamesFromFile(event)" />
-      </div>
-      <textarea id="new-class-students" rows="3" placeholder="נועה לוי&#10;דניאל כהן&#10;איתי מזרחי"></textarea>
-      <button type="button" class="btn-primary" style="margin-top:10px;" onclick="saveClass()">שמור כיתה וסנכרן למבדקים</button>
-    </div>
+    <button type="button" class="btn-primary" style="margin-bottom:14px;" onclick="openCreateClassModal()">+ צור כיתה חדשה</button>
     <div id="classes-list"></div>
   </section>
 
@@ -357,7 +399,7 @@
 
   <!-- מסך ציונים -->
   <section id="screen-grades" class="screen">
-    <h3 style="margin-bottom:10px;">ציונים, הערות וייצוא CSV</h3>
+    <h3 style="margin-bottom:10px;">ציונים, הקפות, הערות וייצוא CSV</h3>
     <div id="grades-groups"></div>
   </section>
 
@@ -398,42 +440,106 @@
   <button type="button" class="nav-btn" data-tab="tables" onclick="switchTab('tables')"><span class="ico">📊</span><span>טבלאות</span></button>
 </nav>
 
-<!-- חלון חשבון ענן (שם משתמש + סיסמה בלבד) -->
-<div id="modal-account" class="modal-backdrop">
-  <div class="modal" style="text-align:center;">
-    <h3 style="margin-bottom:8px;">סנכרון ענן (חשבון אישי)</h3>
-
-    <div id="account-logged-out">
-      <p class="muted" style="margin-bottom:10px; font-size:12.5px; line-height:1.4;">
-        בחר שם משתמש (או כינוי באנגלית/מספרים) וסיסמה (לפחות 6 תווים) כדי לשמור את הנתונים שלך בענן ולפתוח אותם גם מהמחשב וגם מהטלפון.
-      </p>
-      <div class="mode-switch">
-        <button type="button" class="mode-btn active" id="auth-mode-login" onclick="setAuthMode('login')">התחברות</button>
-        <button type="button" class="mode-btn" id="auth-mode-register" onclick="setAuthMode('register')">יצירת חשבון</button>
+<!-- חלון הגדרות (משרוקית + חשבון וסנכרון ענן) -->
+<div id="modal-settings" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom:12px; text-align:center;">⚙️ הגדרות וחשבון</h3>
+    <div class="settings-section">
+      <h4>
+        <span>תצוגה (ערכת נושא)</span>
+        <button type="button" class="btn-secondary btn-xs" id="settings-theme-btn" onclick="toggleTheme()">🌙 מצב כהה</button>
+      </h4>
+    </div>
+    <div class="settings-section">
+      <h4>
+        <span>משרוקית</span>
+        <button type="button" class="btn-secondary btn-xs" id="settings-mute-btn" onclick="toggleWhistleMute()">🔊 פעילה</button>
+      </h4>
+      <label style="margin-top:4px;">סגנון צליל המשרוקית</label>
+      <div class="row" style="gap:8px; margin-top:4px;">
+        <select id="whistle-sound-select" onchange="changeWhistleSound(this.value)">
+          <option value="classic">קלאסית (ברירת מחדל)</option>
+          <option value="sharp">חדה ומהירה (אצטדיון)</option>
+          <option value="double">כפולה (שתי שריקות)</option>
+          <option value="horn">צופר קצר (סיום מקצה)</option>
+        </select>
+        <button type="button" class="btn-secondary btn-xs" style="flex:0 0 auto; padding:10px 12px;" onclick="playWhistle(true)">בדוק</button>
       </div>
-      <label>שם משתמש / כינוי</label>
-      <input id="auth-username" placeholder="למשל: yair88" autocomplete="username" />
-      <label>סיסמה (6 תווים לפחות)</label>
-      <input id="auth-password" type="password" placeholder="••••••" autocomplete="current-password" />
-      <div id="auth-error" class="auth-error"></div>
-      <button type="button" class="btn-primary" id="auth-submit-btn" style="margin-top:8px;" onclick="submitAuth()">התחבר</button>
     </div>
 
-    <div id="account-logged-in" style="display:none;">
-      <p style="margin-bottom:4px; color:var(--muted); font-size:12px;">מחובר בתור:</p>
-      <p id="account-user-name" style="font-weight:800; font-size:18px; color:var(--accent); margin-bottom:6px;"></p>
-      <p id="account-sync-status" class="muted" style="margin-bottom:14px;">מסונכרן לענן ✓</p>
-      <div class="row" style="margin-bottom:10px;">
-        <button type="button" class="btn-secondary" onclick="pullFromCloud(true)">משוך מהענן</button>
-        <button type="button" class="btn-secondary" onclick="pushToCloud(true)">גבה לענן עכשיו</button>
+    <div class="settings-section">
+      <h4>
+        <span>סנכרון ענן (חשבון אישי)</span>
+        <span id="settings-cloud-badge" class="badge">לא מחובר</span>
+      </h4>
+
+      <div id="account-logged-out">
+        <p class="muted" style="margin-bottom:8px; font-size:12px; line-height:1.4;">
+          בחר שם משתמש (באנגלית/מספרים) וסיסמה (6 תווים+) לגיבוי וסנכרון בין הטלפון למחשב.
+        </p>
+        <div class="mode-switch">
+          <button type="button" class="mode-btn active" id="auth-mode-login" onclick="setAuthMode('login')">התחברות</button>
+          <button type="button" class="mode-btn" id="auth-mode-register" onclick="setAuthMode('register')">יצירת חשבון</button>
+        </div>
+        <label>שם משתמש / כינוי</label>
+        <input id="auth-username" placeholder="למשל: yair88" autocomplete="username" />
+        <label>סיסמה (6 תווים לפחות)</label>
+        <input id="auth-password" type="password" placeholder="••••••" autocomplete="current-password" />
+        <div id="auth-error" class="auth-error"></div>
+        <button type="button" class="btn-primary" id="auth-submit-btn" style="margin-top:8px;" onclick="submitAuth()">התחבר</button>
       </div>
-      <button type="button" class="btn-secondary btn-danger" style="width:100%;" onclick="signOutCloud()">התנתק מהחשבון</button>
+
+      <div id="account-logged-in" style="display:none; text-align:center;">
+        <p style="margin-bottom:2px; color:var(--muted); font-size:12px;">מחובר בתור:</p>
+        <p id="account-user-name" style="font-weight:800; font-size:18px; color:var(--accent); margin-bottom:4px;"></p>
+        <p id="account-sync-status" class="muted" style="margin-bottom:12px;">מסונכרן לענן ✓</p>
+        <div class="row" style="margin-bottom:8px;">
+          <button type="button" class="btn-secondary btn-xs" style="padding:9px;" onclick="pullFromCloud(true)">משוך מהענן</button>
+          <button type="button" class="btn-secondary btn-xs" style="padding:9px;" onclick="pushToCloud(true)">גבה לענן עכשיו</button>
+        </div>
+        <button type="button" class="btn-secondary btn-danger" style="width:100%;" onclick="signOutCloud()">התנתק מהחשבון</button>
+      </div>
     </div>
 
-    <button type="button" class="btn-secondary" style="width:100%; margin-top:12px;" onclick="closeModal('modal-account')">סגור</button>
+    <button type="button" class="btn-secondary" style="width:100%; margin-top:4px;" onclick="closeModal('modal-settings')">סגור</button>
   </div>
 </div>
 
+<!-- חלון יצירת כיתה חדשה -->
+<div id="modal-create-class" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">יצירת כיתה חדשה (ז'-י"ב)</h3>
+    <div class="row">
+      <div>
+        <label>שם הכיתה (למשל ט'8)</label>
+        <input id="new-class-name" placeholder="למשל: ט'8" />
+      </div>
+      <div>
+        <label>שכבת גיל</label>
+        <select id="new-class-grade">
+          <option value="ז'">כיתה ז'</option>
+          <option value="ח'">כיתה ח'</option>
+          <option value="ט'" selected>כיתה ט'</option>
+          <option value="י'">כיתה י'</option>
+          <option value="יא'">כיתה יא'</option>
+          <option value="יב'">כיתה יב'</option>
+        </select>
+      </div>
+    </div>
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:10px; margin-bottom:4px;">
+      <label style="margin:0;">שמות תלמידים (שם בכל שורה או מופרד בפסיק)</label>
+      <label for="import-names-file" class="btn-secondary btn-xs" style="margin:0; cursor:pointer;">📄 ייבא מקובץ</label>
+      <input id="import-names-file" type="file" accept=".csv,.txt" style="display:none;" onchange="importNamesFromFile(event)" />
+    </div>
+    <textarea id="new-class-students" rows="5" placeholder="נועה לוי&#10;דניאל כהן&#10;איתי מזרחי"></textarea>
+    <div class="row" style="margin-top:14px;">
+      <button type="button" class="btn-secondary" onclick="closeModal('modal-create-class')">ביטול</button>
+      <button type="button" class="btn-primary" onclick="saveClass()">שמור כיתה</button>
+    </div>
+  </div>
+</div>
+
+<!-- חלון יצירת מבדק חדש -->
 <div id="modal-new-test" class="modal-backdrop">
   <div class="modal">
     <h3 style="margin-bottom:8px;">יצירת מבדק חדש</h3>
@@ -478,6 +584,7 @@
   </div>
 </div>
 
+<!-- חלון טיימר חופשי -->
 <div id="modal-free-timer" class="modal-backdrop">
   <div class="modal" style="text-align:center;">
     <h3>טיימר חופשי</h3>
@@ -512,7 +619,6 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 
 <script>
-  // === הגדרות Firebase שלך ===
   const firebaseConfig = {
     apiKey: "AIzaSyC9r6Z0343s-xafg9rJ5U2qIrIXQZZ_bJQ",
     authDomain: "medida-e5784.firebaseapp.com",
@@ -776,8 +882,11 @@
     activeTest: null,
     sw: { running: false, startTime: 0, elapsed: 0 },
     ft: { mode: 'up', running: false, startTime: 0, elapsed: 0, targetMs: 60000 },
-    whistleMuted: false
+    whistleMuted: false,
+    whistleSound: 'classic'
   };
+  if (!state.whistleSound) state.whistleSound = 'classic';
+  if (!state.theme) state.theme = 'dark';
 
   let openClasses = new Set();
   let undoStack = [];
@@ -787,17 +896,39 @@
     scheduleCloudSave();
   }
 
+  // --- Screen Wake Lock ---
+  let wakeLock = null;
+  async function requestWakeLock() {
+    if (!('wakeLock' in navigator)) return;
+    try {
+      if (!wakeLock) {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; syncWakeLockBadge(); });
+      }
+    } catch (e) {}
+    syncWakeLockBadge();
+  }
+  async function releaseWakeLock() {
+    if (wakeLock) {
+      try { await wakeLock.release(); } catch (e) {}
+      wakeLock = null;
+    }
+    syncWakeLockBadge();
+  }
+  function syncWakeLockBadge() {
+    const el = document.getElementById('wakelock-indicator');
+    if (el) el.style.display = wakeLock ? 'inline-block' : 'none';
+  }
+
   // --- Cloud Auth & Sync (Username + Password via internal @medida.local) ---
   function usernameToEmail(username) {
     const clean = String(username || '').trim().toLowerCase().replace(/\s+/g, '_');
     return `${encodeURIComponent(clean)}@medida.local`;
   }
-
   function emailToUsername(email) {
     if (!email) return '';
     return decodeURIComponent(String(email).split('@')[0]);
   }
-
   function setAuthMode(mode) {
     authMode = mode;
     document.getElementById('auth-mode-login').classList.toggle('active', mode === 'login');
@@ -805,48 +936,44 @@
     document.getElementById('auth-submit-btn').textContent = mode === 'login' ? 'התחבר' : 'צור חשבון חדש';
     document.getElementById('auth-error').textContent = '';
   }
-
-  function openAccountModal() {
+  function openSettingsModal() {
     document.getElementById('auth-error').textContent = '';
-    document.getElementById('modal-account').classList.add('open');
+    syncWhistleUI();
+    syncThemeUI();
+    updateCloudUI();
+    document.getElementById('modal-settings').classList.add('open');
   }
-
   function updateCloudUI() {
-    const btn = document.getElementById('cloud-btn');
+    const settingsBtn = document.getElementById('settings-btn');
+    const badge = document.getElementById('settings-cloud-badge');
     const outBox = document.getElementById('account-logged-out');
     const inBox = document.getElementById('account-logged-in');
     if (currentUser) {
       const uname = emailToUsername(currentUser.email);
-      btn.textContent = `☁ ${uname}`;
-      btn.classList.add('connected');
+      if (settingsBtn) settingsBtn.classList.add('connected');
+      if (badge) { badge.textContent = `מחובר: ${uname}`; badge.style.color = 'var(--accent)'; }
       outBox.style.display = 'none';
       inBox.style.display = 'block';
       document.getElementById('account-user-name').textContent = uname;
     } else {
-      btn.textContent = '☁ התחבר';
-      btn.classList.remove('connected');
+      if (settingsBtn) settingsBtn.classList.remove('connected');
+      if (badge) { badge.textContent = 'לא מחובר'; badge.style.color = 'var(--muted)'; }
       outBox.style.display = 'block';
       inBox.style.display = 'none';
     }
   }
-
   async function submitAuth() {
     if (!cloudReady) return;
     const uname = document.getElementById('auth-username').value.trim();
     const pass = document.getElementById('auth-password').value;
     const errEl = document.getElementById('auth-error');
     errEl.textContent = '';
-
     if (!uname) { errEl.textContent = 'יש להזין שם משתמש / כינוי'; return; }
     if (pass.length < 6) { errEl.textContent = 'הסיסמה חייבת להכיל לפחות 6 תווים'; return; }
-
     const fakeEmail = usernameToEmail(uname);
     try {
-      if (authMode === 'register') {
-        await auth.createUserWithEmailAndPassword(fakeEmail, pass);
-      } else {
-        await auth.signInWithEmailAndPassword(fakeEmail, pass);
-      }
+      if (authMode === 'register') await auth.createUserWithEmailAndPassword(fakeEmail, pass);
+      else await auth.signInWithEmailAndPassword(fakeEmail, pass);
       document.getElementById('auth-password').value = '';
     } catch (err) {
       if (err.code === 'auth/email-already-in-use') errEl.textContent = 'שם המשתמש הזה כבר תפוס — בחר כינוי אחר או עבור להתחברות';
@@ -855,13 +982,11 @@
       else errEl.textContent = 'שגיאה: ' + (err.message || err.code);
     }
   }
-
   function scheduleCloudSave() {
     if (!cloudReady || !currentUser) return;
     clearTimeout(cloudSaveTimer);
     cloudSaveTimer = setTimeout(() => pushToCloud(false), 1200);
   }
-
   async function pushToCloud(showMsg) {
     if (!cloudReady || !currentUser) return;
     const statusEl = document.getElementById('account-sync-status');
@@ -871,6 +996,7 @@
         classes: state.classes,
         tests: state.tests,
         whistleMuted: state.whistleMuted,
+        whistleSound: state.whistleSound,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
       }, { merge: true });
       if (statusEl) statusEl.textContent = 'מסונכרן לענן ✓';
@@ -880,7 +1006,6 @@
       if (showMsg) alert('לא ניתן לשמור לענן כרגע (בדוק חיבור אינטרנט).');
     }
   }
-
   async function pullFromCloud(showMsg) {
     if (!cloudReady || !currentUser) return;
     const statusEl = document.getElementById('account-sync-status');
@@ -892,6 +1017,7 @@
         if (data.classes) state.classes = data.classes;
         if (Array.isArray(data.tests)) state.tests = data.tests;
         if (typeof data.whistleMuted === 'boolean') state.whistleMuted = data.whistleMuted;
+        if (data.whistleSound) state.whistleSound = data.whistleSound;
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
         syncWhistleUI();
         renderMeasure();
@@ -901,7 +1027,6 @@
         if (statusEl) statusEl.textContent = 'מסונכרן לענן ✓';
         if (showMsg) alert('הנתונים נמשכו מהענן בהצלחה!');
       } else {
-        // משתמש חדש בענן — מגבה מיד את מה שכבר נמצא על הטלפון
         await pushToCloud(false);
         if (showMsg) alert('נוצר גיבוי ראשוני בענן עם הנתונים שלך.');
       }
@@ -910,19 +1035,15 @@
       if (showMsg) alert('לא ניתן למשוך מהענן כרגע.');
     }
   }
-
   async function signOutCloud() {
     if (!cloudReady) return;
     await auth.signOut();
   }
-
   if (cloudReady) {
     auth.onAuthStateChanged(async (user) => {
       currentUser = user;
       updateCloudUI();
-      if (user) {
-        await pullFromCloud(false);
-      }
+      if (user) await pullFromCloud(false);
     });
   }
 
@@ -931,32 +1052,57 @@
     if (btn) btn.style.display = undoStack.length ? 'block' : 'none';
   }
 
+  // --- Whistle (4 Sounds + Mute in Settings) ---
   function syncWhistleUI() {
     const wBtn = document.getElementById('whistle-btn');
-    const mBtn = document.getElementById('whistle-mute-btn');
-    if (state.whistleMuted) { wBtn.classList.add('muted-state'); mBtn.textContent = '🔇'; }
-    else { wBtn.classList.remove('muted-state'); mBtn.textContent = '🔊'; }
+    const mBtn = document.getElementById('settings-mute-btn');
+    const sel = document.getElementById('whistle-sound-select');
+    if (wBtn) wBtn.classList.toggle('muted-state', !!state.whistleMuted);
+    if (mBtn) mBtn.textContent = state.whistleMuted ? '🔇 מושתקת' : '🔊 פעילה';
+    if (sel) sel.value = state.whistleSound || 'classic';
   }
-
   function toggleWhistleMute() {
     state.whistleMuted = !state.whistleMuted;
-    persist(); syncWhistleUI();
+    persist();
+    syncWhistleUI();
   }
-
-  function playWhistle() {
-    if (state.whistleMuted) return;
+  function changeWhistleSound(sound) {
+    state.whistleSound = sound;
+    persist();
+    syncWhistleUI();
+  }
+  function playWhistle(forcePreview) {
+    if (state.whistleMuted && !forcePreview) return;
     try {
       const ctx = new (window.AudioContext || window.webkitAudioContext)();
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.type = 'sine';
-      osc.frequency.setValueAtTime(2800, ctx.currentTime);
-      osc.frequency.linearRampToValueAtTime(3200, ctx.currentTime + 0.12);
-      osc.frequency.linearRampToValueAtTime(2700, ctx.currentTime + 0.25);
-      gain.gain.setValueAtTime(0.35, ctx.currentTime);
-      gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + 0.3);
-      osc.connect(gain); gain.connect(ctx.destination);
-      osc.start(); osc.stop(ctx.currentTime + 0.3);
+      const now = ctx.currentTime;
+      const mode = state.whistleSound || 'classic';
+
+      const playTone = (start, dur, fStart, fPeak, fEnd, type, vol) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type || 'sine';
+        osc.frequency.setValueAtTime(fStart, start);
+        osc.frequency.linearRampToValueAtTime(fPeak, start + dur * 0.4);
+        osc.frequency.linearRampToValueAtTime(fEnd, start + dur);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(vol || 0.35, start + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(start); osc.stop(start + dur);
+      };
+
+      if (mode === 'sharp') {
+        playTone(now, 0.28, 3400, 3900, 3500, 'triangle', 0.38);
+      } else if (mode === 'double') {
+        playTone(now, 0.14, 2900, 3300, 2850, 'sine', 0.36);
+        playTone(now + 0.19, 0.18, 2900, 3350, 2800, 'sine', 0.36);
+      } else if (mode === 'horn') {
+        playTone(now, 0.42, 420, 440, 415, 'sawtooth', 0.22);
+        playTone(now, 0.42, 520, 540, 515, 'sawtooth', 0.18);
+      } else {
+        playTone(now, 0.30, 2800, 3200, 2700, 'sine', 0.35);
+      }
     } catch (e) {}
   }
 
@@ -1003,8 +1149,10 @@
         const d = document.getElementById('sw-display');
         if (d) d.textContent = formatMs(getCurMs());
       }, 100);
+      requestWakeLock();
     } else if (!state.sw.running && swInterval) {
       clearInterval(swInterval); swInterval = null;
+      releaseWakeLock();
     }
   }
   function toggleStopwatch() {
@@ -1017,6 +1165,7 @@
     ensureTimerState();
     clearInterval(swInterval); swInterval = null;
     state.sw = { running: false, startTime: 0, elapsed: 0 };
+    releaseWakeLock();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncStopwatchUI();
   }
 
@@ -1041,7 +1190,6 @@
     document.getElementById('ft-mode-up').classList.toggle('active', state.ft.mode === 'up');
     document.getElementById('ft-mode-down').classList.toggle('active', state.ft.mode === 'down');
     document.getElementById('ft-countdown-setup').style.display = state.ft.mode === 'down' ? 'block' : 'none';
-
     const minEl = document.getElementById('ft-set-min');
     const secEl = document.getElementById('ft-set-sec');
     if (minEl && secEl && !state.ft.running) {
@@ -1049,12 +1197,10 @@
       minEl.value = Math.floor(totalSec / 60);
       secEl.value = totalSec % 60;
     }
-
     const disp = document.getElementById('ft-display');
     const btn = document.getElementById('ft-toggle');
     if (disp) disp.textContent = formatMs(getFreeDisplayMs());
     if (btn) btn.textContent = state.ft.running ? 'עצור' : (state.ft.elapsed > 0 ? 'המשך' : 'התחל');
-
     if (state.ft.running && !ftInterval) {
       ftInterval = setInterval(() => {
         const rem = getFreeDisplayMs();
@@ -1076,9 +1222,7 @@
   function closeModal(id) { document.getElementById(id).classList.remove('open'); }
   function toggleFreeTimer() {
     ensureTimerState();
-    if (state.ft.mode === 'down' && !state.ft.running && state.ft.elapsed >= state.ft.targetMs) {
-      state.ft.elapsed = 0;
-    }
+    if (state.ft.mode === 'down' && !state.ft.running && state.ft.elapsed >= state.ft.targetMs) state.ft.elapsed = 0;
     if (state.ft.running) { state.ft.elapsed += Date.now() - state.ft.startTime; state.ft.running = false; state.ft.startTime = 0; }
     else { state.ft.startTime = Date.now(); state.ft.running = true; }
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncFreeTimerUI();
@@ -1090,7 +1234,11 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); syncFreeTimerUI();
   }
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) { syncStopwatchUI(); syncFreeTimerUI(); }
+    if (!document.hidden) {
+      syncStopwatchUI();
+      syncFreeTimerUI();
+      if (state.sw.running) requestWakeLock();
+    }
   });
 
   // --- Navigation ---
@@ -1124,6 +1272,12 @@
   }
 
   // --- Classes ---
+  function openCreateClassModal() {
+    document.getElementById('new-class-name').value = '';
+    document.getElementById('new-class-students').value = '';
+    document.getElementById('modal-create-class').classList.add('open');
+  }
+
   function importNamesFromFile(event) {
     const file = event.target.files?.[0];
     if (!file) return;
@@ -1156,8 +1310,8 @@
       });
     });
     syncClassStudentsToTests(name);
-    document.getElementById('new-class-name').value = '';
-    document.getElementById('new-class-students').value = '';
+    openClasses.add(name);
+    closeModal('modal-create-class');
     persist();
     renderClasses();
   }
@@ -1258,7 +1412,7 @@
   function renderClasses() {
     const wrap = document.getElementById('classes-list');
     const keys = Object.keys(state.classes);
-    if (!keys.length) { wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין.</div>'; return; }
+    if (!keys.length) { wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין. לחץ למעלה על "+ צור כיתה חדשה".</div>'; return; }
     wrap.innerHTML = keys.map((cls, idx) => {
       const c = state.classes[cls];
       const isOpen = openClasses.has(cls);
@@ -1467,14 +1621,12 @@
     const t = state.activeTest;
     const wrap = document.getElementById('active-students-list');
     const target = t.targetLaps || 0;
-
     const isInactive = (r) => r.status !== 'פעיל' && r.status !== 'השלמה';
 
     const sorted = [...t.results].sort((a, b) => {
       const aInact = isInactive(a);
       const bInact = isInactive(b);
       if (aInact !== bInact) return aInact ? 1 : -1;
-
       if (t.type === 'timed') {
         const aDone = target > 0 && a.laps >= target;
         const bDone = target > 0 && b.laps >= target;
@@ -1602,13 +1754,25 @@
       </div>`).join('');
   }
 
-  // --- Grades, Notes & Scoped CSV ---
+  // --- Grades, Laps Display, Notes & CSV ---
   function downloadCSV(filename, content) {
     const blob = new Blob(['\uFEFF' + content], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
     a.download = filename;
     a.click();
+  }
+
+  function formatLapsText(t, r) {
+    if (t.type !== 'timed') return '';
+    const done = r.laps || 0;
+    const target = t.targetLaps || 0;
+    if (target > 0) {
+      if (done >= target) return `${done}/${target} הקפות`;
+      if (done > 0) return `${done}/${target} הקפות (פרש באמצע)`;
+      return `0/${target} הקפות`;
+    }
+    return `${done} הקפות`;
   }
 
   function exportClassCSVByStudent(cls) {
@@ -1620,14 +1784,15 @@
         rows.push({
           student: r.name, gender: r.gender === 'M' ? 'זכר' : 'נקבה',
           test: t.name, date: t.date, status: r.status,
+          laps: formatLapsText(t, r),
           value: r.value || '', grade: r.grade || '', note: (r.note || '').replace(/"/g, '""')
         });
       });
     });
     rows.sort((a, b) => a.student.localeCompare(b.student, 'he') || a.test.localeCompare(b.test, 'he'));
-    let csv = 'שם תלמיד,מגדר,מבדק,תאריך,סטטוס,תוצאה,ציון,הערות\n';
+    let csv = 'שם תלמיד,מגדר,מבדק,תאריך,סטטוס,הקפות,תוצאה,ציון,הערות\n';
     rows.forEach(r => {
-      csv += `"${r.student}","${r.gender}","${r.test}","${r.date}","${r.status}","${r.value}","${r.grade}","${r.note}"\n`;
+      csv += `"${r.student}","${r.gender}","${r.test}","${r.date}","${r.status}","${r.laps}","${r.value}","${r.grade}","${r.note}"\n`;
     });
     downloadCSV(`medida_${cls}_by_student.csv`, csv);
   }
@@ -1635,11 +1800,11 @@
   function exportClassCSVByTest(cls) {
     const classTests = state.tests.filter(t => t.className === cls);
     if (!classTests.length) return;
-    let csv = 'מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון,הערות\n';
+    let csv = 'מבדק,תאריך,שם תלמיד,מגדר,סטטוס,הקפות,תוצאה,ציון,הערות\n';
     classTests.forEach(t => {
       t.results.forEach(r => {
         const note = (r.note || '').replace(/"/g, '""');
-        csv += `"${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
+        csv += `"${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${formatLapsText(t, r)}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
       });
     });
     downloadCSV(`medida_${cls}_by_test.csv`, csv);
@@ -1648,10 +1813,10 @@
   function exportSingleTestCSV(testId) {
     const t = state.tests.find(x => x.id === testId);
     if (!t) return;
-    let csv = 'כיתה,שכבה,מבדק,תאריך,שם תלמיד,מגדר,סטטוס,תוצאה,ציון,הערות\n';
+    let csv = 'כיתה,שכבה,מבדק,תאריך,שם תלמיד,מגדר,סטטוס,הקפות,תוצאה,ציון,הערות\n';
     t.results.forEach(r => {
       const note = (r.note || '').replace(/"/g, '""');
-      csv += `"${t.className}","${t.gradeLevel}","${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
+      csv += `"${t.className}","${t.gradeLevel}","${t.name}","${t.date}","${r.name}","${r.gender === 'M' ? 'זכר' : 'נקבה'}","${r.status}","${formatLapsText(t, r)}","${r.value || ''}","${r.grade || ''}","${note}"\n`;
     });
     downloadCSV(`medida_${t.className}_${t.name}.csv`, csv);
   }
@@ -1697,22 +1862,30 @@
               </div>
               <div class="accordion-body">
                 <div class="card" style="padding:10px;">
-                  ${t.results.map(r => `
+                  ${t.results.map(r => {
+                    const lapsText = formatLapsText(t, r);
+                    const isPartial = t.type === 'timed' && (t.targetLaps || 0) > 0 && (r.laps || 0) > 0 && (r.laps || 0) < t.targetLaps;
+                    const isFull = t.type === 'timed' && (t.targetLaps || 0) > 0 && (r.laps || 0) >= t.targetLaps;
+                    return `
                     <div class="student-item" style="flex-direction:column; align-items:stretch;">
                       <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
                         <div style="flex:1;">
                           <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
                           <strong style="margin-right:6px;">${r.name}</strong>
-                          <div class="muted">${r.status}</div>
+                          <div class="muted" style="margin-top:3px;">
+                            ${r.status}
+                            ${lapsText ? `<span class="laps-badge ${isPartial ? 'partial' : (isFull ? 'full' : '')}">${lapsText}</span>` : ''}
+                          </div>
                         </div>
                         <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
                                onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
                         <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
                                onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
                       </div>
-                      <input class="note-input" placeholder="הערה (למשל: השקיע מאוד / מאמץ מלא)" value="${(r.note || '').replace(/"/g, '&quot;')}"
+                      <input class="note-input" placeholder="הערה (למשל: השקיע מאוד / פרש באמצע)" value="${(r.note || '').replace(/"/g, '&quot;')}"
                              onchange="updateGradeField('${t.id}','${r.studentId}','note',this.value)" />
-                    </div>`).join('')}
+                    </div>`;
+                  }).join('')}
                 </div>
               </div>
             </div>`).join('')}
@@ -1764,9 +1937,20 @@
 
     wrap.innerHTML = html || '<div class="card muted">אין טבלאות מוגדרות לשילוב זה.</div>';
   }
-
+function syncThemeUI() {
+    const isLight = state.theme === 'light';
+    document.body.classList.toggle('light-mode', isLight);
+    const btn = document.getElementById('settings-theme-btn');
+    if (btn) btn.textContent = isLight ? '☀️ מצב בהיר' : '🌙 מצב כהה';
+  }
+  function toggleTheme() {
+    state.theme = state.theme === 'light' ? 'dark' : 'light';
+    persist();
+    syncThemeUI();
+  }
   // Init
   syncWhistleUI();
+  syncThemeUI();
   syncStopwatchUI();
   syncFreeTimerUI();
   renderMeasure();
