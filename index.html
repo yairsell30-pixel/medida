@@ -111,6 +111,29 @@
       padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
+    /* סרגל סינון שכבות מהיר + כותרות שכבה קבועות */
+    .filter-bar {
+      display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px;
+      scrollbar-width: none;
+    }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-pill {
+      border: 1px solid var(--border); background: var(--card); color: var(--muted);
+      border-radius: 999px; padding: 6px 13px; font-size: 13px; font-weight: 700;
+      cursor: pointer; white-space: nowrap; flex: 0 0 auto;
+    }
+    .filter-pill.active {
+      background: var(--accent); color: #052e23; border-color: var(--accent);
+    }
+    .grade-section-title {
+      font-size: 12.5px; font-weight: 800; color: var(--accent);
+      margin: 14px 4px 6px; display: flex; align-items: center; gap: 8px;
+    }
+    .grade-section-title::after {
+      content: ""; flex: 1; height: 1px; background: var(--border);
+    }
+    .grade-section-title:first-child { margin-top: 2px; }
+
     label { display: block; font-size: 13px; color: var(--muted); margin: 10px 0 4px; text-align: right; }
     input, select, textarea {
       width: 100%; background: var(--bg); color: var(--text);
@@ -387,19 +410,22 @@
 
   <!-- מסך כיתות -->
   <section id="screen-classes" class="screen">
-    <button type="button" class="btn-primary" style="margin-bottom:14px;" onclick="openCreateClassModal()">+ צור כיתה חדשה</button>
+    <button type="button" class="btn-primary" style="margin-bottom:12px;" onclick="openCreateClassModal()">+ צור כיתה חדשה</button>
+    <div id="classes-filter-bar" class="filter-bar"></div>
     <div id="classes-list"></div>
   </section>
 
   <!-- מסך היסטוריה -->
   <section id="screen-history" class="screen">
-    <h3 style="margin-bottom:10px;">היסטוריה לפי כיתה</h3>
+    <h3 style="margin-bottom:10px;">היסטוריה לפי שכבות וכיתות</h3>
+    <div id="history-filter-bar" class="filter-bar"></div>
     <div id="history-groups"></div>
   </section>
 
   <!-- מסך ציונים -->
   <section id="screen-grades" class="screen">
     <h3 style="margin-bottom:10px;">ציונים, הקפות, הערות וייצוא CSV</h3>
+    <div id="grades-filter-bar" class="filter-bar"></div>
     <div id="grades-groups"></div>
   </section>
 
@@ -650,11 +676,22 @@
     cloudReady = true;
   } catch (e) { console.warn('Firebase init error:', e); }
 
+  const GRADE_ORDER = ["ז'", "ח'", "ט'", "י'", "יא'", "יב'"];
   const GRADE_TO_BAND = {
     "ז'": '7-8', "ח'": '7-8',
     "ט'": '9-10', "י'": '9-10',
     "יא'": '11-12', "יב'": '11-12'
   };
+
+  // פונקציית עזר בטוחה לגרשיים בשמות כיתות בתוך HTML
+  function escAttr(str) {
+    return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  }
+
+  function gradeRank(gradeLevel) {
+    const idx = GRADE_ORDER.indexOf(gradeLevel);
+    return idx >= 0 ? idx : 99;
+  }
 
   const METRIC_LABELS = {
     run_200_m: "ריצת 200 מ' (שניות)",
@@ -901,6 +938,25 @@
 
   let openClasses = new Set();
   let undoStack = [];
+  let gradeFilters = { classes: 'all', history: 'all', grades: 'all' };
+
+  function renderFilterBar(section, containerId, availableGrades) {
+    const bar = document.getElementById(containerId);
+    if (!bar) return;
+    const active = gradeFilters[section] || 'all';
+    const sorted = [...new Set(availableGrades)].sort((a, b) => gradeRank(a) - gradeRank(b));
+    if (active !== 'all' && !sorted.includes(active)) gradeFilters[section] = 'all';
+    const cur = gradeFilters[section];
+    bar.innerHTML = `<button type="button" class="filter-pill ${cur === 'all' ? 'active' : ''}" onclick="setGradeFilter('${section}','all')">הכל</button>` +
+      sorted.map(g => `<button type="button" class="filter-pill ${cur === g ? 'active' : ''}" onclick="setGradeFilter('${section}','${escAttr(g)}')">שכבת ${g}</button>`).join('');
+  }
+
+  function setGradeFilter(section, grade) {
+    gradeFilters[section] = grade;
+    if (section === 'classes') renderClasses();
+    if (section === 'history') renderHistory();
+    if (section === 'grades') renderGrades();
+  }
 
   function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1023,7 +1079,7 @@
         whistleSound: state.whistleSound,
         theme: state.theme,
         updatedAt: firebase.firestore.FieldValue.serverTimestamp()
-      }, { merge: true });
+      });
       if (statusEl) statusEl.textContent = 'מסונכרן לענן ✓';
       if (showMsg) alert('הנתונים גובו לענן בהצלחה!');
     } catch (e) {
@@ -1079,7 +1135,7 @@
     if (btn) btn.style.display = undoStack.length ? 'block' : 'none';
   }
 
-  // --- Whistle (4 Long & Clear Sounds with Pea Trill + Mute in Settings) ---
+  // --- Whistle ---
   function syncWhistleUI() {
     const wBtn = document.getElementById('whistle-btn');
     const mBtn = document.getElementById('settings-mute-btn');
@@ -1457,53 +1513,80 @@
   function renderClasses() {
     const wrap = document.getElementById('classes-list');
     const keys = Object.keys(state.classes);
-    if (!keys.length) { wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין. לחץ למעלה על "+ צור כיתה חדשה".</div>'; return; }
-    wrap.innerHTML = keys.map((cls, idx) => {
-      const c = state.classes[cls];
-      const isOpen = openClasses.has(cls);
-      return `
-      <div>
-        <div class="accordion-header" data-cls="${cls}" onclick="toggleClassAccordion(this.dataset.cls)">
-          <span>כיתה ${cls} <span class="muted">(${c.students.length} תלמידים)</span></span>
-          <div style="display:flex; align-items:center; gap:6px;">
-            <span class="badge grade-badge">שכבה ${c.gradeLevel}</span>
-            <span class="badge">${isOpen ? '▴' : '▾'}</span>
+    if (!keys.length) {
+      document.getElementById('classes-filter-bar').innerHTML = '';
+      wrap.innerHTML = '<div class="card muted">אין כיתות שמורות עדיין. לחץ למעלה על "+ צור כיתה חדשה".</div>';
+      return;
+    }
+
+    const availableGrades = keys.map(k => state.classes[k].gradeLevel);
+    renderFilterBar('classes', 'classes-filter-bar', availableGrades);
+    const activeFilter = gradeFilters.classes;
+
+    const byGrade = {};
+    keys.forEach(cls => {
+      const g = state.classes[cls].gradeLevel;
+      if (activeFilter !== 'all' && g !== activeFilter) return;
+      if (!byGrade[g]) byGrade[g] = [];
+      byGrade[g].push(cls);
+    });
+
+    const sortedGrades = Object.keys(byGrade).sort((a, b) => gradeRank(a) - gradeRank(b));
+    let idxCounter = 0;
+
+    wrap.innerHTML = sortedGrades.map(g => {
+      const gradeClasses = byGrade[g].sort((a, b) => a.localeCompare(b, 'he'));
+      const header = `<div class="grade-section-title">שכבת ${g}</div>`;
+      const body = gradeClasses.map(cls => {
+        const idx = idxCounter++;
+        const c = state.classes[cls];
+        const isOpen = openClasses.has(cls);
+        const safeCls = escAttr(cls);
+        return `
+        <div>
+          <div class="accordion-header" data-cls="${safeCls}" onclick="toggleClassAccordion(this.dataset.cls)">
+            <span>כיתה ${cls} <span class="muted">(${c.students.length} תלמידים)</span></span>
+            <div style="display:flex; align-items:center; gap:6px;">
+              <span class="badge grade-badge">שכבה ${c.gradeLevel}</span>
+              <span class="badge">${isOpen ? '▴' : '▾'}</span>
+            </div>
           </div>
-        </div>
-        <div class="accordion-body ${isOpen ? 'open' : ''}">
-          <div class="card" style="padding:10px;">
-            <div class="add-student-bar">
-              <input id="add_stu_name_${idx}" placeholder="הוסף תלמיד חדש..." style="padding:7px 10px; font-size:13px;" />
-              <select id="add_stu_gender_${idx}" style="width:auto; padding:7px 6px; font-size:12px;">
-                <option value="M">♂</option>
-                <option value="F">♀</option>
-              </select>
-              <button type="button" class="btn-secondary btn-xs" data-cls="${cls}" onclick="addSingleStudentToClass(this.dataset.cls, ${idx})">+ הוסף</button>
-            </div>
-            <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
-              <button type="button" class="btn-secondary btn-danger btn-xs" data-cls="${cls}" onclick="deleteClass(this.dataset.cls)">מחק כיתה</button>
-            </div>
-            ${c.students.map(s => `
-              <div class="student-item" style="flex-wrap:nowrap;">
-                <span class="student-name" style="flex:1;">${s.name}</span>
-                <div class="actions-row" style="flex-wrap:nowrap;">
-                  <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
-                          data-cls="${cls}" data-sid="${s.id}"
-                          onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
-                    ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
-                  </button>
-                  <button type="button" class="btn-secondary btn-xs" title="ערוך שם"
-                          data-cls="${cls}" data-sid="${s.id}"
-                          onclick="editStudentName(this.dataset.cls, this.dataset.sid)">✎</button>
-                  <button type="button" class="btn-secondary btn-danger btn-xs" title="הסר תלמיד"
-                          data-cls="${cls}" data-sid="${s.id}"
-                          onclick="removeStudentFromClass(this.dataset.cls, this.dataset.sid)">🗑</button>
-                </div>
+          <div class="accordion-body ${isOpen ? 'open' : ''}">
+            <div class="card" style="padding:10px;">
+              <div class="add-student-bar">
+                <input id="add_stu_name_${idx}" placeholder="הוסף תלמיד חדש..." style="padding:7px 10px; font-size:13px;" />
+                <select id="add_stu_gender_${idx}" style="width:auto; padding:7px 6px; font-size:12px;">
+                  <option value="M">♂</option>
+                  <option value="F">♀</option>
+                </select>
+                <button type="button" class="btn-secondary btn-xs" data-cls="${safeCls}" onclick="addSingleStudentToClass(this.dataset.cls, ${idx})">+ הוסף</button>
               </div>
-            `).join('')}
+              <div style="display:flex; justify-content:flex-end; margin-bottom:8px;">
+                <button type="button" class="btn-secondary btn-danger btn-xs" data-cls="${safeCls}" onclick="deleteClass(this.dataset.cls)">מחק כיתה</button>
+              </div>
+              ${c.students.map(s => `
+                <div class="student-item" style="flex-wrap:nowrap;">
+                  <span class="student-name" style="flex:1;">${s.name}</span>
+                  <div class="actions-row" style="flex-wrap:nowrap;">
+                    <button type="button" class="gender-btn ${s.gender === 'M' ? 'gender-m' : 'gender-f'}"
+                            data-cls="${safeCls}" data-sid="${s.id}"
+                            onclick="toggleStudentGender(this.dataset.cls, this.dataset.sid)">
+                      ${s.gender === 'M' ? '♂ זכר' : '♀ נקבה'}
+                    </button>
+                    <button type="button" class="btn-secondary btn-xs" title="ערוך שם"
+                            data-cls="${safeCls}" data-sid="${s.id}"
+                            onclick="editStudentName(this.dataset.cls, this.dataset.sid)">✎</button>
+                    <button type="button" class="btn-secondary btn-danger btn-xs" title="הסר תלמיד"
+                            data-cls="${safeCls}" data-sid="${s.id}"
+                            onclick="removeStudentFromClass(this.dataset.cls, this.dataset.sid)">🗑</button>
+                  </div>
+                </div>
+              `).join('')}
+            </div>
           </div>
-        </div>
-      </div>`;
+        </div>`;
+      }).join('');
+      return header + body;
     }).join('');
   }
 
@@ -1514,7 +1597,22 @@
     const sel = document.getElementById('nt-class');
     const keys = Object.keys(state.classes);
     if (!keys.length) { alert('צור כיתה קודם בלשונית כיתות'); switchTab('classes'); return; }
-    sel.innerHTML = keys.map(k => `<option value="${k}">${k} (שכבה ${state.classes[k].gradeLevel})</option>`).join('');
+
+    // קיבוץ הכיתות לפי שכבות (ז' עד י"ב) בתוך ה-select באמצעות optgroup
+    const byGrade = {};
+    keys.forEach(k => {
+      const g = state.classes[k].gradeLevel;
+      if (!byGrade[g]) byGrade[g] = [];
+      byGrade[g].push(k);
+    });
+    const sortedGrades = Object.keys(byGrade).sort((a, b) => gradeRank(a) - gradeRank(b));
+    sel.innerHTML = sortedGrades.map(g => {
+      const opts = byGrade[g]
+        .sort((a, b) => a.localeCompare(b, 'he'))
+        .map(k => `<option value="${escAttr(k)}">${k}</option>`).join('');
+      return `<optgroup label="שכבת ${g}">${opts}</optgroup>`;
+    }).join('');
+
     const pastCheck = document.getElementById('nt-manual-past');
     const pastDate = document.getElementById('nt-past-date');
     if (pastCheck) pastCheck.checked = false;
@@ -1795,35 +1893,57 @@
     }
   }
 
-  function groupTestsByClass() {
-    const map = {};
-    state.tests.forEach(t => { if (!map[t.className]) map[t.className] = []; map[t.className].push(t); });
-    return map;
+  function groupTestsByGradeAndClass() {
+    const byGrade = {};
+    state.tests.forEach(t => {
+      const g = (state.classes[t.className] && state.classes[t.className].gradeLevel) || t.gradeLevel || 'אחר';
+      if (!byGrade[g]) byGrade[g] = {};
+      if (!byGrade[g][t.className]) byGrade[g][t.className] = [];
+      byGrade[g][t.className].push(t);
+    });
+    return byGrade;
   }
 
   // --- History ---
   function renderHistory() {
     const wrap = document.getElementById('history-groups');
-    const grouped = groupTestsByClass();
-    const classes = Object.keys(grouped);
-    if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין מבדקים בהיסטוריה.</div>'; return; }
-    wrap.innerHTML = classes.map(cls => `
-      <div>
-        <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
-          <span>כיתה ${cls}</span>
-          <span class="badge">${grouped[cls].length} מבדקים ▾</span>
-        </div>
-        <div class="accordion-body">
-          ${grouped[cls].map(t => `
-            <div class="test-item">
-              <div><strong>${t.name}</strong><div class="muted">${t.date} • ${t.type === 'timed' ? 'זמן והקפות' : 'הזנה ידנית'}</div></div>
-              <div class="actions-row">
-                <button type="button" class="btn-secondary btn-xs" onclick="openExistingTestForMakeup('${t.id}')">עריכה / שיפור</button>
-                <button type="button" class="btn-secondary btn-danger btn-xs" onclick="deleteTest('${t.id}')">מחק</button>
-              </div>
-            </div>`).join('')}
-        </div>
-      </div>`).join('');
+    const byGrade = groupTestsByGradeAndClass();
+    const availableGrades = Object.keys(byGrade);
+    if (!availableGrades.length) {
+      document.getElementById('history-filter-bar').innerHTML = '';
+      wrap.innerHTML = '<div class="card muted">אין עדיין מבדקים בהיסטוריה.</div>';
+      return;
+    }
+
+    renderFilterBar('history', 'history-filter-bar', availableGrades);
+    const activeFilter = gradeFilters.history;
+    const sortedGrades = availableGrades
+      .filter(g => activeFilter === 'all' || g === activeFilter)
+      .sort((a, b) => gradeRank(a) - gradeRank(b));
+
+    wrap.innerHTML = sortedGrades.map(g => {
+      const classMap = byGrade[g];
+      const classNames = Object.keys(classMap).sort((a, b) => a.localeCompare(b, 'he'));
+      const header = `<div class="grade-section-title">שכבת ${g}</div>`;
+      const body = classNames.map(cls => `
+        <div>
+          <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
+            <span>כיתה ${cls}</span>
+            <span class="badge">${classMap[cls].length} מבדקים ▾</span>
+          </div>
+          <div class="accordion-body">
+            ${classMap[cls].map(t => `
+              <div class="test-item">
+                <div><strong>${t.name}</strong><div class="muted">${t.date} • ${t.type === 'timed' ? 'זמן והקפות' : 'הזנה ידנית'}</div></div>
+                <div class="actions-row">
+                  <button type="button" class="btn-secondary btn-xs" onclick="openExistingTestForMakeup('${t.id}')">עריכה / שיפור</button>
+                  <button type="button" class="btn-secondary btn-danger btn-xs" onclick="deleteTest('${t.id}')">מחק</button>
+                </div>
+              </div>`).join('')}
+          </div>
+        </div>`).join('');
+      return header + body;
+    }).join('');
   }
 
   // --- Grades, Laps Display, Notes & CSV ---
@@ -1909,60 +2029,80 @@
 
   function renderGrades() {
     const wrap = document.getElementById('grades-groups');
-    const grouped = groupTestsByClass();
-    const classes = Object.keys(grouped);
-    if (!classes.length) { wrap.innerHTML = '<div class="card muted">אין עדיין ציונים להצגה.</div>'; return; }
-    wrap.innerHTML = classes.map(cls => `
-      <div>
-        <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
-          <span>כיתה ${cls}</span>
-          <span class="badge">${grouped[cls].length} מבדקים ▾</span>
-        </div>
-        <div class="accordion-body">
-          <div class="actions-row" style="margin-bottom:8px;">
-            <button type="button" class="btn-secondary btn-xs" data-cls="${cls}" onclick="exportClassCSVByStudent(this.dataset.cls)">ייצוא CSV לפי תלמיד</button>
-            <button type="button" class="btn-secondary btn-xs" data-cls="${cls}" onclick="exportClassCSVByTest(this.dataset.cls)">ייצוא CSV לפי מבדק</button>
+    const byGrade = groupTestsByGradeAndClass();
+    const availableGrades = Object.keys(byGrade);
+    if (!availableGrades.length) {
+      document.getElementById('grades-filter-bar').innerHTML = '';
+      wrap.innerHTML = '<div class="card muted">אין עדיין ציונים להצגה.</div>';
+      return;
+    }
+
+    renderFilterBar('grades', 'grades-filter-bar', availableGrades);
+    const activeFilter = gradeFilters.grades;
+    const sortedGrades = availableGrades
+      .filter(g => activeFilter === 'all' || g === activeFilter)
+      .sort((a, b) => gradeRank(a) - gradeRank(b));
+
+    wrap.innerHTML = sortedGrades.map(g => {
+      const classMap = byGrade[g];
+      const classNames = Object.keys(classMap).sort((a, b) => a.localeCompare(b, 'he'));
+      const header = `<div class="grade-section-title">שכבת ${g}</div>`;
+      const body = classNames.map(cls => {
+        const safeCls = escAttr(cls);
+        return `
+        <div>
+          <div class="accordion-header" onclick="this.nextElementSibling.classList.toggle('open')">
+            <span>כיתה ${cls}</span>
+            <span class="badge">${classMap[cls].length} מבדקים ▾</span>
           </div>
-          ${grouped[cls].map(t => `
-            <div>
-              <div class="accordion-header nested" onclick="this.nextElementSibling.classList.toggle('open')">
-                <span>${t.name} <span class="muted">(${t.date})</span></span>
-                <div class="actions-row" onclick="event.stopPropagation()">
-                  <button type="button" class="btn-secondary btn-xs" onclick="exportSingleTestCSV('${t.id}')">CSV</button>
-                  <span class="badge" onclick="this.closest('.accordion-header').nextElementSibling.classList.toggle('open')">${t.results.length} ▾</span>
+          <div class="accordion-body">
+            <div class="actions-row" style="margin-bottom:8px;">
+              <button type="button" class="btn-secondary btn-xs" data-cls="${safeCls}" onclick="exportClassCSVByStudent(this.dataset.cls)">ייצוא CSV לפי תלמיד</button>
+              <button type="button" class="btn-secondary btn-xs" data-cls="${safeCls}" onclick="exportClassCSVByTest(this.dataset.cls)">ייצוא CSV לפי מבדק</button>
+            </div>
+            ${classMap[cls].map(t => `
+              <div>
+                <div class="accordion-header nested" onclick="this.nextElementSibling.classList.toggle('open')">
+                  <span>${t.name} <span class="muted">(${t.date})</span></span>
+                  <div class="actions-row" onclick="event.stopPropagation()">
+                    <button type="button" class="btn-secondary btn-xs" onclick="exportSingleTestCSV('${t.id}')">CSV</button>
+                    <span class="badge" onclick="this.closest('.accordion-header').nextElementSibling.classList.toggle('open')">${t.results.length} ▾</span>
+                  </div>
                 </div>
-              </div>
-              <div class="accordion-body">
-                <div class="card" style="padding:10px;">
-                  ${t.results.map(r => {
-                    const lapsText = formatLapsText(t, r);
-                    const isPartial = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) > 0 && (r.laps || 0) < t.targetLaps;
-                    const isFull = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) >= t.targetLaps;
-                    return `
-                    <div class="student-item" style="flex-direction:column; align-items:stretch;">
-                      <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
-                        <div style="flex:1;">
-                          <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
-                          <strong style="margin-right:6px;">${r.name}</strong>
-                          <div class="muted" style="margin-top:3px;">
-                            ${r.status}
-                            ${lapsText ? `<span class="laps-badge ${isPartial ? 'partial' : (isFull ? 'full' : '')}">${lapsText}</span>` : ''}
+                <div class="accordion-body">
+                  <div class="card" style="padding:10px;">
+                    ${t.results.map(r => {
+                      const lapsText = formatLapsText(t, r);
+                      const isPartial = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) > 0 && (r.laps || 0) < t.targetLaps;
+                      const isFull = (t.type === 'timed' || t.isTimedMetric) && (t.targetLaps || 0) > 0 && (r.laps || 0) >= t.targetLaps;
+                      return `
+                      <div class="student-item" style="flex-direction:column; align-items:stretch;">
+                        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+                          <div style="flex:1;">
+                            <span class="gender-tag ${r.gender === 'M' ? 'gender-m' : 'gender-f'}" style="padding:2px 6px;">${r.gender === 'M' ? '♂' : '♀'}</span>
+                            <strong style="margin-right:6px;">${r.name}</strong>
+                            <div class="muted" style="margin-top:3px;">
+                              ${r.status}
+                              ${lapsText ? `<span class="laps-badge ${isPartial ? 'partial' : (isFull ? 'full' : '')}">${lapsText}</span>` : ''}
+                            </div>
                           </div>
+                          <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
+                                 onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
+                          <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
+                                 onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
                         </div>
-                        <input style="width:92px; font-size:13px; padding:6px;" placeholder="תוצאה" value="${r.value || ''}"
-                               onchange="updateGradeField('${t.id}','${r.studentId}','value',this.value)" />
-                        <input id="g_${t.id}_${r.studentId}" style="width:66px; font-size:13px; padding:6px; text-align:center;" placeholder="ציון" value="${r.grade || ''}"
-                               onchange="updateGradeField('${t.id}','${r.studentId}','grade',this.value)" />
-                      </div>
-                      <input class="note-input" placeholder="הערה (למשל: השקיע מאוד / פרש באמצע)" value="${(r.note || '').replace(/"/g, '&quot;')}"
-                             onchange="updateGradeField('${t.id}','${r.studentId}','note',this.value)" />
-                    </div>`;
-                  }).join('')}
+                        <input class="note-input" placeholder="הערה (למשל: השקיע מאוד / פרש באמצע)" value="${escAttr(r.note || '')}"
+                               onchange="updateGradeField('${t.id}','${r.studentId}','note',this.value)" />
+                      </div>`;
+                    }).join('')}
+                  </div>
                 </div>
-              </div>
-            </div>`).join('')}
-        </div>
-      </div>`).join('');
+              </div>`).join('')}
+          </div>
+        </div>`;
+      }).join('');
+      return header + body;
+    }).join('');
   }
 
   // --- Tables ---
