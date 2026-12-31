@@ -1074,24 +1074,61 @@
   function playWhistle(forcePreview) {
     if (state.whistleMuted && !forcePreview) return;
     try {
-      const ctx = new (window.AudioContext || window.webkitAudioContext)();
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      const ctx = new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
       const now = ctx.currentTime;
       const mode = state.whistleSound || 'classic';
 
-      const playTone = (start, dur, fStart, fPeak, fEnd, type, vol) => {
+      // צליל משרוקית עם רעד (גולה) + עוצמה חזקה יותר
+      const playTone = (start, dur, fStart, fPeak, fEnd, type, vol, trillRate) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
-        osc.type = type || 'sine';
+        osc.type = type || 'triangle';
         osc.frequency.setValueAtTime(fStart, start);
-        osc.frequency.linearRampToValueAtTime(fPeak, start + dur * 0.4);
+        osc.frequency.linearRampToValueAtTime(fPeak, start + dur * 0.15);
         osc.frequency.linearRampToValueAtTime(fEnd, start + dur);
+
+        // אפקט רעד (גולה של משרוקית)
+        if (trillRate) {
+          const lfo = ctx.createOscillator();
+          const lfoGain = ctx.createGain();
+          lfo.frequency.value = trillRate;
+          lfoGain.gain.value = 110;
+          lfo.connect(lfoGain);
+          lfoGain.connect(osc.frequency);
+          lfo.start(start);
+          lfo.stop(start + dur);
+        }
+
         gain.gain.setValueAtTime(0.001, start);
-        gain.gain.linearRampToValueAtTime(vol || 0.35, start + 0.02);
+        gain.gain.linearRampToValueAtTime(vol || 0.7, start + 0.03);
+        gain.gain.setValueAtTime(vol || 0.7, start + Math.max(0.05, dur - 0.12));
         gain.gain.exponentialRampToValueAtTime(0.001, start + dur);
-        osc.connect(gain); gain.connect(ctx.destination);
-        osc.start(start); osc.stop(start + dur);
+
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + dur);
       };
 
+      if (mode === 'sharp') {
+        // שריקת אצטדיון ארוכה וחדה עם רעד חזק (1.1 שניות)
+        playTone(now, 1.1, 3100, 3550, 3250, 'triangle', 0.85, 32);
+      } else if (mode === 'double') {
+        // שתי שריקות ארוכות וברורות (סה"כ ~1.25 שניות)
+        playTone(now, 0.48, 2800, 3150, 2750, 'triangle', 0.8, 26);
+        playTone(now + 0.62, 0.62, 2850, 3250, 2750, 'triangle', 0.85, 28);
+      } else if (mode === 'horn') {
+        // צופר סיום ארוך ובולט (1.2 שניות)
+        playTone(now, 1.2, 415, 430, 410, 'sawtooth', 0.55, 0);
+        playTone(now, 1.2, 523, 540, 518, 'sawtooth', 0.45, 0);
+      } else {
+        // קלאסית — משרוקית ספורט ארוכה עם רעד (1.0 שניה)
+        playTone(now, 1.0, 2750, 3100, 2680, 'triangle', 0.8, 28);
+      }
+    } catch (e) {}
+  }
       if (mode === 'sharp') {
         playTone(now, 0.28, 3400, 3900, 3500, 'triangle', 0.38);
       } else if (mode === 'double') {
