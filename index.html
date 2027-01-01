@@ -111,6 +111,99 @@
       padding: 5px 8px; font-size: 12px; font-weight: 700; cursor: pointer;
     }
 
+    /* === מסך בחירה בכניסה (התקנה מול דפדפן) === */
+    #install-gate {
+      display: none; position: fixed; inset: 0; z-index: 9999;
+      background: var(--bg); color: var(--text);
+      flex-direction: column; align-items: center; justify-content: center;
+      padding: 20px; text-align: center;
+    }
+    #install-gate.show { display: flex; }
+    .gate-card {
+      background: var(--card); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 20px; width: 100%; max-width: 380px;
+      box-shadow: 0 20px 50px rgba(0,0,0,0.45);
+    }
+    .gate-icon {
+      width: 68px; height: 68px; border-radius: 18px;
+      background: var(--accent); color: #052e23;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 34px; font-weight: 800; margin: 0 auto 14px;
+    }
+    .gate-option-btn {
+      width: 100%; border-radius: 14px; padding: 14px 12px;
+      font-size: 15px; font-weight: 800; cursor: pointer;
+      display: flex; flex-direction: column; align-items: center; gap: 3px;
+      margin-bottom: 10px;
+    }
+    .gate-option-btn small { font-size: 12px; font-weight: 600; opacity: 0.85; }
+    .gate-btn-install { background: var(--accent); color: #052e23; border: none; }
+    .gate-btn-browser {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+    }
+    .gate-info-box {
+      display: none; background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 12px; margin-bottom: 12px;
+      font-size: 13.5px; line-height: 1.5; text-align: right;
+    }
+
+    /* === כפתור תכנון קדימה (מסגרת תכלת-כחולה נפרדת מהירוק) === */
+    .btn-plan-outline {
+      width: 100%; padding: 12px 14px; margin-top: 10px;
+      background: var(--card-2); color: #38bdf8;
+      border: 1.5px solid #38bdf8; border-radius: 12px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+    }
+    .btn-plan-outline .plan-badge {
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc;
+      font-size: 12px; padding: 1px 7px; border-radius: 999px;
+    }
+
+    /* === באנר חכם להיום (צהוב-זהב חם) === */
+    #today-plan-banner {
+      display: none; margin-top: 14px; padding: 14px;
+      background: rgba(251, 191, 36, 0.10);
+      border: 1px solid rgba(251, 191, 36, 0.45);
+      border-right: 4px solid #fbbf24;
+      border-radius: 14px; text-align: right;
+    }
+    #today-plan-banner.show { display: block; }
+    .tpb-tag {
+      display: inline-block; font-size: 11.5px; font-weight: 800;
+      color: #fcd34d; background: rgba(251, 191, 36, 0.18);
+      padding: 2px 8px; border-radius: 999px; margin-bottom: 6px;
+    }
+    .tpb-title { font-size: 16px; font-weight: 800; color: var(--text); margin-bottom: 10px; }
+    .tpb-actions { display: flex; gap: 8px; }
+    .tpb-actions .btn-start-gold {
+      flex: 1.4; background: var(--accent); color: #052e23;
+      border: none; border-radius: 10px; padding: 10px; font-weight: 800; cursor: pointer;
+    }
+    .tpb-actions .btn-snooze-gold {
+      flex: 0.9; background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px; font-weight: 700; cursor: pointer;
+    }
+    .tpb-other-list {
+      margin-top: 10px; padding-top: 8px; border-top: 1px solid rgba(251, 191, 36, 0.25);
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .tpb-other-item {
+      display: flex; justify-content: space-between; align-items: center;
+      font-size: 13px; color: var(--muted); cursor: pointer;
+      background: rgba(0,0,0,0.18); padding: 6px 10px; border-radius: 8px;
+    }
+    .plan-list-item {
+      display: flex; justify-content: space-between; align-items: center; gap: 8px;
+      background: var(--card-2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px; margin-bottom: 8px;
+    }
+    .snooze-quick-row { display: flex; gap: 8px; margin-bottom: 12px; }
+    .snooze-quick-row button {
+      flex: 1; padding: 9px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--card-2); color: var(--text); font-weight: 700; cursor: pointer;
+    }
+
     /* סרגל סינון שכבות מהיר + כותרות שכבה קבועות */
     .filter-bar {
       display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; margin-bottom: 12px;
@@ -352,6 +445,33 @@
 </head>
 <body>
 
+<!-- מסך בחירה בכניסה (התקנה מול דפדפן) -->
+<div id="install-gate">
+  <div class="gate-card">
+    <div class="gate-icon">⏱</div>
+    <h2 style="margin-bottom:6px; font-size:22px;">מדידה</h2>
+    <p class="muted" style="font-size:14px; margin-bottom:20px;">
+      מבדקי חנ"ג, סטופר, הקפות וחישוב ציונים אוטומטי (ז'-י"ב)
+    </p>
+    <div id="gate-wa-warning" class="gate-info-box" style="border-color:rgba(251,191,36,0.45);">
+      ⚠️ פתחת מתוך <strong>וואטסאפ</strong>. כדי להתקין על מסך הבית, לחץ על <strong>3 הנקודות למעלה</strong> ובחר <strong>"פתח בדפדפן"</strong>.
+    </div>
+    <div id="gate-ios-hint" class="gate-info-box">
+      <strong>התקנה באייפון (Safari):</strong><br>
+      1. לחץ על כפתור <strong>השיתוף (ריבוע עם חץ למעלה)</strong> בתחתית המסך.<br>
+      2. גלול ובחר <strong>"הוסף למסך הבית"</strong> ← <strong>הוסף</strong>.
+    </div>
+    <button type="button" class="gate-option-btn gate-btn-install" id="gate-install-btn" onclick="triggerPwaInstall()">
+      <span>📲 התקן את האפליקציה</span>
+      <small>(מומלץ ונוח — אייקון קבוע במסך הבית)</small>
+    </button>
+    <button type="button" class="gate-option-btn gate-btn-browser" onclick="dismissInstallGate()">
+      <span>המשך דרך הדפדפן</span>
+      <small>(פחות מומלץ)</small>
+    </button>
+  </div>
+</div>
+
 <header>
   <div class="brand">
     <div class="brand-icon">⏱</div>
@@ -374,9 +494,23 @@
   <section id="screen-measure" class="screen active">
     <div id="measure-home">
       <button type="button" class="btn-primary" onclick="openNewTestModal()">+ מבדק חדש</button>
-      <div class="card" style="margin-top: 14px;">
-        <h3 style="margin-bottom: 8px;">מבדקים אחרונים</h3>
-        <div id="recent-tests-list" class="muted">עדיין לא נוצרו מבדקים. לחץ על "+ מבדק חדש" כדי להתחיל.</div>
+      <button type="button" class="btn-plan-outline" onclick="openPlanModal()">
+        <span>📅 תכנון קדימה</span>
+        <span class="plan-badge" id="plan-count-badge" style="display:none;">0</span>
+      </button>
+
+      <!-- באנר חכם להיום (צהוב-זהב) -->
+      <div id="today-plan-banner"></div>
+
+      <!-- מבדקים אחרונים ממוזער (5 האחרונים) -->
+      <div style="margin-top: 14px;">
+        <div class="accordion-header" onclick="toggleRecentTests()">
+          <span>מבדקים אחרונים</span>
+          <span class="badge" id="recent-tests-arrow">▾</span>
+        </div>
+        <div class="accordion-body" id="recent-tests-body">
+          <div id="recent-tests-list" class="muted">עדיין לא נוצרו מבדקים. לחץ על "+ מבדק חדש" כדי להתחיל.</div>
+        </div>
       </div>
     </div>
 
@@ -466,18 +600,77 @@
   <button type="button" class="nav-btn" data-tab="tables" onclick="switchTab('tables')"><span class="ico">📊</span><span>טבלאות</span></button>
 </nav>
 
+<!-- חלון תכנון קדימה -->
+<div id="modal-plan" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom:10px;">📅 תכנון מבדקים קדימה</h3>
+    <div class="row" style="margin-bottom:8px;">
+      <div>
+        <label style="margin-top:0;">תאריך</label>
+        <input type="date" id="plan-date-input" />
+      </div>
+      <div>
+        <label style="margin-top:0;">שעה</label>
+        <input type="time" id="plan-time-input" value="09:00" />
+      </div>
+    </div>
+    <label>בחר כיתה</label>
+    <select id="plan-class-input" style="margin-bottom:8px;"></select>
+    <label>סוג מבדק</label>
+    <select id="plan-metric-input" style="margin-bottom:12px;">
+      <option value="run_2000">ריצת 2000 מ' (ד:ש)</option>
+      <option value="run_1000_m">ריצת 1000 מ' - בנים</option>
+      <option value="run_400_m">ריצת 400 מ' - בנים</option>
+      <option value="run_200_m">ריצת 200 מ' - בנים</option>
+      <option value="run_1500_f">ריצת 1500 מ' - בנות ז'-ט'</option>
+      <option value="walk_2000_f">הליכה 2000 מ' - בנות חט"ע</option>
+      <option value="sit_ups">בטן (כמות)</option>
+      <option value="pull_ups">מתח</option>
+      <option value="cubes">קוביות (שניות)</option>
+      <option value="long_jump">קפיצה למרחק</option>
+      <option value="plank">בטן סטטי על האמות</option>
+      <option value="push_ups_f">שכיבות סמיכה - בנות</option>
+      <option value="rope_f">קפיצה בדלגית - בנות</option>
+      <option value="cooper_f">קופר - בנות</option>
+      <option value="beeps_f">ביפים 16 מ' - בנות</option>
+      <option value="custom_timed">מבדק זמן והקפות כללי</option>
+      <option value="custom_untimed">מבדק ידני כללי</option>
+    </select>
+    <button type="button" class="btn-primary" onclick="saveNewPlannedTest()" style="margin-bottom:14px;">+ הוסף לתכנון</button>
+    <div id="planned-tests-container" style="max-height:220px; overflow-y:auto;"></div>
+    <button type="button" class="btn-secondary" style="width:100%; margin-top:10px;" onclick="closeModal('modal-plan')">סגור</button>
+  </div>
+</div>
+
+<!-- חלון דחיית מבדק -->
+<div id="modal-snooze" class="modal-backdrop">
+  <div class="modal">
+    <h3 style="margin-bottom:8px;">↻ דחיית מבדק</h3>
+    <p class="muted" id="snooze-label" style="font-size:13.5px; margin-bottom:12px;"></p>
+    <div class="snooze-quick-row">
+      <button type="button" onclick="quickSnooze(1)">מחר</button>
+      <button type="button" onclick="quickSnooze(7)">עוד שבוע</button>
+    </div>
+    <div class="row" style="margin-bottom:12px;">
+      <input type="date" id="snooze-date-input" />
+      <input type="time" id="snooze-time-input" />
+    </div>
+    <button type="button" class="btn-primary" onclick="applyCustomSnooze()" style="margin-bottom:8px;">שמור תאריך חדש</button>
+    <button type="button" class="btn-secondary btn-danger" style="width:100%; margin-bottom:8px;" onclick="deleteCurrentSnoozePlan()">מחק מבדק מתוכנן</button>
+    <button type="button" class="btn-secondary" style="width:100%;" onclick="closeModal('modal-snooze')">ביטול</button>
+  </div>
+</div>
+
 <!-- חלון הגדרות -->
 <div id="modal-settings" class="modal-backdrop">
   <div class="modal">
     <h3 style="margin-bottom:12px; text-align:center;">⚙️ הגדרות וחשבון</h3>
-
     <div class="settings-section">
       <h4>
         <span>תצוגה (ערכת נושא)</span>
         <button type="button" class="btn-secondary btn-xs" id="settings-theme-btn" onclick="toggleTheme()">🌙 מצב כהה</button>
       </h4>
     </div>
-
     <div class="settings-section">
       <h4>
         <span>משרוקית</span>
@@ -494,13 +687,11 @@
         <button type="button" class="btn-secondary btn-xs" style="flex:0 0 auto; padding:10px 12px;" onclick="playWhistle(true)">בדוק</button>
       </div>
     </div>
-
     <div class="settings-section">
       <h4>
         <span>סנכרון ענן (חשבון אישי)</span>
         <span id="settings-cloud-badge" class="badge">לא מחובר</span>
       </h4>
-
       <div id="account-logged-out">
         <p class="muted" style="margin-bottom:8px; font-size:12px; line-height:1.4;">
           בחר שם משתמש (באנגלית/מספרים) וסיסמה (6 תווים+) לגיבוי וסנכרון בין הטלפון למחשב.
@@ -516,7 +707,6 @@
         <div id="auth-error" class="auth-error"></div>
         <button type="button" class="btn-primary" id="auth-submit-btn" style="margin-top:8px;" onclick="submitAuth()">התחבר</button>
       </div>
-
       <div id="account-logged-in" style="display:none; text-align:center;">
         <p style="margin-bottom:2px; color:var(--muted); font-size:12px;">מחובר בתור:</p>
         <p id="account-user-name" style="font-weight:800; font-size:18px; color:var(--accent); margin-bottom:4px;"></p>
@@ -528,7 +718,6 @@
         <button type="button" class="btn-secondary btn-danger" style="width:100%;" onclick="signOutCloud()">התנתק מהחשבון</button>
       </div>
     </div>
-
     <button type="button" class="btn-secondary" style="width:100%; margin-top:4px;" onclick="closeModal('modal-settings')">סגור</button>
   </div>
 </div>
@@ -683,7 +872,6 @@
     "יא'": '11-12', "יב'": '11-12'
   };
 
-  // פונקציית עזר בטוחה לגרשיים בשמות כיתות בתוך HTML
   function escAttr(str) {
     return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
   }
@@ -708,7 +896,9 @@
     push_ups_f: "שכיבות סמיכה (כמות)",
     rope_f: "קפיצה בדלגית (כמות)",
     cooper_f: "קופר (הקפות)",
-    beeps_f: "ביפים 16 מ' (חזרות)"
+    beeps_f: "ביפים 16 מ' (חזרות)",
+    custom_timed: "מבדק זמן והקפות כללי",
+    custom_untimed: "מבדק ידני כללי"
   };
 
   const TABLES = {
@@ -926,6 +1116,7 @@
       }
     },
     tests: [],
+    plannedTests: [],
     activeTest: null,
     sw: { running: false, startTime: 0, elapsed: 0 },
     ft: { mode: 'up', running: false, startTime: 0, elapsed: 0, targetMs: 60000 },
@@ -935,10 +1126,12 @@
   };
   if (!state.whistleSound) state.whistleSound = 'classic';
   if (!state.theme) state.theme = 'dark';
+  if (!Array.isArray(state.plannedTests)) state.plannedTests = [];
 
   let openClasses = new Set();
   let undoStack = [];
   let gradeFilters = { classes: 'all', history: 'all', grades: 'all' };
+  let activeSnoozeId = null;
 
   function renderFilterBar(section, containerId, availableGrades) {
     const bar = document.getElementById(containerId);
@@ -969,7 +1162,63 @@
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     scheduleCloudSave();
   }
-  // --- Theme (Dark / Light) ---
+
+  // --- PWA Install Gate ---
+  let deferredPrompt = null;
+  function isAppInstalled() {
+    return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+  }
+  function isIOS() { return /iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function isMobile() { return /android|iphone|ipad|ipod/i.test(navigator.userAgent); }
+  function isInAppBrowser() { return /FBAN|FBAV|Instagram|WhatsApp/i.test(navigator.userAgent); }
+
+  function showInstallGateIfNeeded() {
+    if (isAppInstalled() || !isMobile()) return;
+    if (sessionStorage.getItem('medida_gate_skipped') === '1') return;
+    const gate = document.getElementById('install-gate');
+    if (!gate) return;
+    if (isInAppBrowser()) {
+      const wa = document.getElementById('gate-wa-warning');
+      if (wa) wa.style.display = 'block';
+    }
+    if (isIOS()) {
+      const ios = document.getElementById('gate-ios-hint');
+      const btn = document.getElementById('gate-install-btn');
+      if (ios) ios.style.display = 'block';
+      if (btn) btn.style.display = 'none';
+    }
+    gate.classList.add('show');
+  }
+  window.addEventListener('beforeinstallprompt', (e) => {
+    e.preventDefault();
+    deferredPrompt = e;
+    showInstallGateIfNeeded();
+  });
+  window.addEventListener('appinstalled', () => {
+    deferredPrompt = null;
+    const gate = document.getElementById('install-gate');
+    if (gate) gate.classList.remove('show');
+  });
+  async function triggerPwaInstall() {
+    if (deferredPrompt) {
+      deferredPrompt.prompt();
+      const { outcome } = await deferredPrompt.userChoice;
+      deferredPrompt = null;
+      if (outcome === 'accepted') dismissInstallGate();
+    } else if (isIOS()) {
+      const ios = document.getElementById('gate-ios-hint');
+      if (ios) ios.style.display = 'block';
+    } else {
+      alert('כדי להתקין: פתח את תפריט הדפדפן (3 נקודות למעלה) ולחץ על "התקן אפליקציה" או "הוסף למסך הבית".');
+    }
+  }
+  function dismissInstallGate() {
+    sessionStorage.setItem('medida_gate_skipped', '1');
+    const gate = document.getElementById('install-gate');
+    if (gate) gate.classList.remove('show');
+  }
+
+  // --- Theme ---
   function syncThemeUI() {
     const isLight = state.theme === 'light';
     document.body.classList.toggle('light-mode', isLight);
@@ -1081,6 +1330,7 @@
       await db.collection('users').doc(currentUser.uid).set({
         classes: state.classes,
         tests: state.tests,
+        plannedTests: state.plannedTests || [],
         whistleMuted: state.whistleMuted,
         whistleSound: state.whistleSound,
         theme: state.theme,
@@ -1103,6 +1353,7 @@
         const data = snap.data();
         if (data.classes) state.classes = data.classes;
         if (Array.isArray(data.tests)) state.tests = data.tests;
+        if (Array.isArray(data.plannedTests)) state.plannedTests = data.plannedTests;
         if (typeof data.whistleMuted === 'boolean') state.whistleMuted = data.whistleMuted;
         if (data.whistleSound) state.whistleSound = data.whistleSound;
         if (data.theme) state.theme = data.theme;
@@ -1139,6 +1390,185 @@
   function syncUndoBtn() {
     const btn = document.getElementById('undo-btn');
     if (btn) btn.style.display = undoStack.length ? 'block' : 'none';
+  }
+
+  // --- Planned Tests ---
+  function getTodayISO() {
+    const d = new Date();
+    const pad = n => String(n).padStart(2, '0');
+    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  }
+  function formatDateHe(isoDate) {
+    if (!isoDate || !isoDate.includes('-')) return isoDate || '';
+    const [y, m, d] = isoDate.split('-');
+    return `${d}/${m}/${y}`;
+  }
+  function timeToMinutes(hhmm) {
+    if (!hhmm || !hhmm.includes(':')) return 0;
+    const [h, m] = hhmm.split(':').map(Number);
+    return (h * 60) + (m || 0);
+  }
+  function renderPlanCountBadge() {
+    const badge = document.getElementById('plan-count-badge');
+    if (!badge) return;
+    const count = (state.plannedTests || []).length;
+    badge.textContent = count;
+    badge.style.display = count > 0 ? 'inline-block' : 'none';
+  }
+  function renderTodayPlanBanner() {
+    const banner = document.getElementById('today-plan-banner');
+    if (!banner) return;
+    const today = getTodayISO();
+    const todaysPlans = (state.plannedTests || []).filter(p => p.date === today);
+    if (!todaysPlans.length) {
+      banner.classList.remove('show');
+      banner.innerHTML = '';
+      return;
+    }
+    const now = new Date();
+    const nowMin = now.getHours() * 60 + now.getMinutes();
+    todaysPlans.sort((a, b) => Math.abs(timeToMinutes(a.time) - nowMin) - Math.abs(timeToMinutes(b.time) - nowMin));
+
+    const main = todaysPlans[0];
+    const others = todaysPlans.slice(1);
+    const othersHtml = others.length
+      ? `<div class="tpb-other-list">` + others.map(o => `
+          <div class="tpb-other-item" onclick="startPlannedTest('${o.id}')">
+            <span>עוד היום: <strong>${o.time || ''} • כיתה ${o.className} • ${o.testName}</strong></span>
+            <span style="color:var(--accent); font-weight:700;">התחל ◀</span>
+          </div>`).join('') + `</div>`
+      : '';
+
+    banner.innerHTML = `
+      <span class="tpb-tag">מתוכנן להיום • ${main.time || 'ללא שעה'}</span>
+      <div class="tpb-title">כיתה ${main.className} — ${main.testName}</div>
+      <div class="tpb-actions">
+        <button type="button" class="btn-start-gold" onclick="startPlannedTest('${main.id}')">▶ התחל מבדק</button>
+        <button type="button" class="btn-snooze-gold" onclick="openSnoozeModal('${main.id}')">↻ דחה</button>
+      </div>
+      ${othersHtml}
+    `;
+    banner.classList.add('show');
+  }
+  function populateGroupedClassSelect(selectId) {
+    const sel = document.getElementById(selectId);
+    if (!sel) return false;
+    const keys = Object.keys(state.classes);
+    if (!keys.length) return false;
+    const byGrade = {};
+    keys.forEach(k => {
+      const g = state.classes[k].gradeLevel;
+      if (!byGrade[g]) byGrade[g] = [];
+      byGrade[g].push(k);
+    });
+    const sortedGrades = Object.keys(byGrade).sort((a, b) => gradeRank(a) - gradeRank(b));
+    sel.innerHTML = sortedGrades.map(g => {
+      const opts = byGrade[g]
+        .sort((a, b) => a.localeCompare(b, 'he'))
+        .map(k => `<option value="${escAttr(k)}">${k}</option>`).join('');
+      return `<optgroup label="שכבת ${g}">${opts}</optgroup>`;
+    }).join('');
+    return true;
+  }
+  function openPlanModal() {
+    if (!populateGroupedClassSelect('plan-class-input')) {
+      alert('צור כיתה קודם בלשונית כיתות');
+      switchTab('classes');
+      return;
+    }
+    const dateInput = document.getElementById('plan-date-input');
+    if (dateInput && !dateInput.value) dateInput.value = getTodayISO();
+    renderPlannedTestsList();
+    document.getElementById('modal-plan').classList.add('open');
+  }
+  function renderPlannedTestsList() {
+    const box = document.getElementById('planned-tests-container');
+    if (!box) return;
+    const plans = [...(state.plannedTests || [])].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+    if (!plans.length) {
+      box.innerHTML = `<p class="muted" style="text-align:center; font-size:13px;">אין עדיין מבדקים מתוכננים.</p>`;
+      return;
+    }
+    box.innerHTML = plans.map(p => `
+      <div class="plan-list-item">
+        <div style="text-align:right; font-size:13px;">
+          <strong>כיתה ${p.className} — ${p.testName}</strong><br>
+          <span class="muted">${formatDateHe(p.date)} • ${p.time || ''}</span>
+        </div>
+        <button type="button" class="btn-secondary btn-xs" onclick="openSnoozeModal('${p.id}')">ערוך / דחה</button>
+      </div>
+    `).join('');
+  }
+  function saveNewPlannedTest() {
+    const date = document.getElementById('plan-date-input').value;
+    const time = document.getElementById('plan-time-input').value || '09:00';
+    const className = document.getElementById('plan-class-input').value;
+    const metricSel = document.getElementById('plan-metric-input');
+    const metric = metricSel.value;
+    const testName = metricSel.options[metricSel.selectedIndex].text;
+    if (!date || !className) { alert('נא לבחור תאריך וכיתה.'); return; }
+    state.plannedTests.push({ id: 'pl_' + Date.now(), date, time, className, metric, testName });
+    persist();
+    renderPlanCountBadge();
+    renderTodayPlanBanner();
+    renderPlannedTestsList();
+  }
+  function openSnoozeModal(id) {
+    const plan = (state.plannedTests || []).find(p => p.id === id);
+    if (!plan) return;
+    activeSnoozeId = id;
+    document.getElementById('snooze-label').textContent = `כיתה ${plan.className} — ${plan.testName} (${formatDateHe(plan.date)} ${plan.time || ''})`;
+    document.getElementById('snooze-date-input').value = plan.date;
+    document.getElementById('snooze-time-input').value = plan.time || '09:00';
+    document.getElementById('modal-snooze').classList.add('open');
+  }
+  function quickSnooze(daysToAdd) {
+    const p = (state.plannedTests || []).find(x => x.id === activeSnoozeId);
+    if (!p) return;
+    const d = new Date(p.date + 'T12:00:00');
+    d.setDate(d.getDate() + daysToAdd);
+    const pad = n => String(n).padStart(2, '0');
+    p.date = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+    persist();
+    renderPlanCountBadge();
+    renderTodayPlanBanner();
+    renderPlannedTestsList();
+    closeModal('modal-snooze');
+  }
+  function applyCustomSnooze() {
+    const p = (state.plannedTests || []).find(x => x.id === activeSnoozeId);
+    if (!p) return;
+    p.date = document.getElementById('snooze-date-input').value || p.date;
+    p.time = document.getElementById('snooze-time-input').value || p.time;
+    persist();
+    renderPlanCountBadge();
+    renderTodayPlanBanner();
+    renderPlannedTestsList();
+    closeModal('modal-snooze');
+  }
+  function deleteCurrentSnoozePlan() {
+    state.plannedTests = (state.plannedTests || []).filter(x => x.id !== activeSnoozeId);
+    persist();
+    renderPlanCountBadge();
+    renderTodayPlanBanner();
+    renderPlannedTestsList();
+    closeModal('modal-snooze');
+  }
+  function startPlannedTest(id) {
+    const plan = (state.plannedTests || []).find(p => p.id === id);
+    if (!plan) return;
+    state.plannedTests = state.plannedTests.filter(p => p.id !== id);
+    persist();
+    renderPlanCountBadge();
+    renderTodayPlanBanner();
+    openNewTestModal(plan.className, plan.metric, plan.testName);
+  }
+  function toggleRecentTests() {
+    const body = document.getElementById('recent-tests-body');
+    const arrow = document.getElementById('recent-tests-arrow');
+    if (!body) return;
+    const isOpen = body.classList.toggle('open');
+    if (arrow) arrow.textContent = isOpen ? '▴' : '▾';
   }
 
   // --- Whistle ---
@@ -1599,25 +2029,20 @@
   // --- Tests ---
   const TIMED_METRICS = new Set(['custom_timed', 'run_2000', 'run_1000_m', 'run_400_m', 'run_200_m', 'run_1500_f', 'walk_2000_f']);
 
-  function openNewTestModal() {
+  function openNewTestModal(preClassName, preMetric, preTestName) {
+    if (!populateGroupedClassSelect('nt-class')) {
+      alert('צור כיתה קודם בלשונית כיתות');
+      switchTab('classes');
+      return;
+    }
     const sel = document.getElementById('nt-class');
-    const keys = Object.keys(state.classes);
-    if (!keys.length) { alert('צור כיתה קודם בלשונית כיתות'); switchTab('classes'); return; }
+    if (preClassName && state.classes[preClassName]) sel.value = preClassName;
 
-    // קיבוץ הכיתות לפי שכבות (ז' עד י"ב) בתוך ה-select באמצעות optgroup
-    const byGrade = {};
-    keys.forEach(k => {
-      const g = state.classes[k].gradeLevel;
-      if (!byGrade[g]) byGrade[g] = [];
-      byGrade[g].push(k);
-    });
-    const sortedGrades = Object.keys(byGrade).sort((a, b) => gradeRank(a) - gradeRank(b));
-    sel.innerHTML = sortedGrades.map(g => {
-      const opts = byGrade[g]
-        .sort((a, b) => a.localeCompare(b, 'he'))
-        .map(k => `<option value="${escAttr(k)}">${k}</option>`).join('');
-      return `<optgroup label="שכבת ${g}">${opts}</optgroup>`;
-    }).join('');
+    const metricSel = document.getElementById('nt-metric');
+    if (preMetric && metricSel.querySelector(`option[value="${preMetric}"]`)) metricSel.value = preMetric;
+
+    const nameInput = document.getElementById('nt-name');
+    if (nameInput) nameInput.value = preTestName || '';
 
     const pastCheck = document.getElementById('nt-manual-past');
     const pastDate = document.getElementById('nt-past-date');
@@ -1808,7 +2233,7 @@
     persist();
     renderActiveStudents();
   }
-  
+
   function changeStatus(studentId, newStatus) {
     const r = state.activeTest.results.find(x => x.studentId === studentId);
     if (!r) return;
@@ -1896,6 +2321,8 @@
       renderActiveStudents();
     } else {
       home.style.display = 'block'; active.style.display = 'none';
+      renderPlanCountBadge();
+      renderTodayPlanBanner();
       const rec = document.getElementById('recent-tests-list');
       rec.innerHTML = state.tests.length
         ? state.tests.slice(0, 5).map(t => `
@@ -2183,6 +2610,7 @@
   }
 
   // Init
+  showInstallGateIfNeeded();
   syncThemeUI();
   syncWhistleUI();
   syncStopwatchUI();
