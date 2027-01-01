@@ -617,7 +617,7 @@
     <label>בחר כיתה</label>
     <select id="plan-class-input" style="margin-bottom:8px;"></select>
     <label>סוג מבדק</label>
-    <select id="plan-metric-input" style="margin-bottom:12px;">
+    <select id="plan-metric-input" style="margin-bottom:8px;" onchange="onPlanMetricChange()">
       <option value="run_2000">ריצת 2000 מ' (ד:ש)</option>
       <option value="run_1000_m">ריצת 1000 מ' - בנים</option>
       <option value="run_400_m">ריצת 400 מ' - בנים</option>
@@ -636,6 +636,12 @@
       <option value="custom_timed">מבדק זמן והקפות כללי</option>
       <option value="custom_untimed">מבדק ידני כללי</option>
     </select>
+    <label>שם תצוגה למבדק</label>
+    <input id="plan-name-input" placeholder="למשל: ריצת 2000 מחצית א'" style="margin-bottom:8px;" />
+    <div id="plan-target-wrap" style="display:block; margin-bottom:12px;">
+      <label>מספר הקפות יעד</label>
+      <input id="plan-target-input" type="number" min="1" value="5" />
+    </div>
     <button type="button" class="btn-primary" onclick="saveNewPlannedTest()" style="margin-bottom:14px;">+ הוסף לתכנון</button>
     <div id="planned-tests-container" style="max-height:220px; overflow-y:auto;"></div>
     <button type="button" class="btn-secondary" style="width:100%; margin-top:10px;" onclick="closeModal('modal-plan')">סגור</button>
@@ -1470,6 +1476,11 @@
     }).join('');
     return true;
   }
+  function onPlanMetricChange() {
+    const m = document.getElementById('plan-metric-input')?.value;
+    const wrap = document.getElementById('plan-target-wrap');
+    if (wrap) wrap.style.display = TIMED_METRICS.has(m) ? 'block' : 'none';
+  }
   function openPlanModal() {
     if (!populateGroupedClassSelect('plan-class-input')) {
       alert('צור כיתה קודם בלשונית כיתות');
@@ -1478,6 +1489,7 @@
     }
     const dateInput = document.getElementById('plan-date-input');
     if (dateInput && !dateInput.value) dateInput.value = getTodayISO();
+    onPlanMetricChange();
     renderPlannedTestsList();
     document.getElementById('modal-plan').classList.add('open');
   }
@@ -1493,7 +1505,7 @@
       <div class="plan-list-item">
         <div style="text-align:right; font-size:13px; flex:1;">
           <strong>כיתה ${p.className} — ${p.testName}</strong><br>
-          <span class="muted">${formatDateHe(p.date)} • ${p.time || ''}</span>
+          <span class="muted">${formatDateHe(p.date)} • ${p.time || ''}${TIMED_METRICS.has(p.metric) && p.targetLaps ? ` • ${p.targetLaps} הקפות` : ''}</span>
         </div>
         <div style="display:flex; gap:5px; align-items:center;">
           <button type="button" class="btn-secondary btn-xs" title="הוסף ליומן Google או ליומן הטלפון" onclick="addToCalendar('${p.id}')">📅 ליומן</button>
@@ -1508,9 +1520,13 @@
     const className = document.getElementById('plan-class-input').value;
     const metricSel = document.getElementById('plan-metric-input');
     const metric = metricSel.value;
-    const testName = metricSel.options[metricSel.selectedIndex].text;
+    const customName = (document.getElementById('plan-name-input')?.value || '').trim();
+    const testName = customName || metricSel.options[metricSel.selectedIndex].text;
+    const targetLaps = parseInt(document.getElementById('plan-target-input')?.value) || 5;
     if (!date || !className) { alert('נא לבחור תאריך וכיתה.'); return; }
-    state.plannedTests.push({ id: 'pl_' + Date.now(), date, time, className, metric, testName });
+    state.plannedTests.push({ id: 'pl_' + Date.now(), date, time, className, metric, testName, targetLaps });
+    const nameEl = document.getElementById('plan-name-input');
+    if (nameEl) nameEl.value = '';
     persist();
     renderPlanCountBadge();
     renderTodayPlanBanner();
@@ -1605,11 +1621,36 @@
   function startPlannedTest(id) {
     const plan = (state.plannedTests || []).find(p => p.id === id);
     if (!plan) return;
+    const clsObj = state.classes[plan.className];
+    if (!clsObj) {
+      alert('הכיתה שנבחרה בתכנון כבר לא קיימת.');
+      return;
+    }
     state.plannedTests = state.plannedTests.filter(p => p.id !== id);
+    const isTimedMetric = TIMED_METRICS.has(plan.metric);
+    const targetLaps = parseInt(plan.targetLaps) || 5;
+    const results = clsObj.students.map(s => ({
+      studentId: s.id, name: s.name, gender: s.gender,
+      status: 'פעיל', laps: 0, lastTimeMs: 0, value: '', grade: '', bestValue: '', bestGrade: '', note: ''
+    }));
+    state.activeTest = {
+      id: 't_' + Date.now(),
+      className: plan.className,
+      gradeLevel: clsObj.gradeLevel,
+      name: plan.testName,
+      metric: plan.metric,
+      type: isTimedMetric ? 'timed' : 'untimed',
+      isTimedMetric,
+      targetLaps,
+      date: new Date().toLocaleDateString('he-IL'),
+      results
+    };
+    resetStopwatch();
+    undoStack = [];
     persist();
     renderPlanCountBadge();
     renderTodayPlanBanner();
-    openNewTestModal(plan.className, plan.metric, plan.testName);
+    renderMeasure();
   }
   function toggleRecentTests() {
     const body = document.getElementById('recent-tests-body');
