@@ -1445,6 +1445,7 @@
       <div class="tpb-actions">
         <button type="button" class="btn-start-gold" onclick="startPlannedTest('${main.id}')">▶ התחל מבדק</button>
         <button type="button" class="btn-snooze-gold" onclick="openSnoozeModal('${main.id}')">↻ דחה</button>
+        <button type="button" class="btn-snooze-gold" style="flex:0 0 auto; padding:10px 12px;" title="הוסף ליומן" onclick="addToCalendar('${main.id}')">📅</button>
       </div>
       ${othersHtml}
     `;
@@ -1491,11 +1492,14 @@
     }
     box.innerHTML = plans.map(p => `
       <div class="plan-list-item">
-        <div style="text-align:right; font-size:13px;">
+        <div style="text-align:right; font-size:13px; flex:1;">
           <strong>כיתה ${p.className} — ${p.testName}</strong><br>
           <span class="muted">${formatDateHe(p.date)} • ${p.time || ''}</span>
         </div>
-        <button type="button" class="btn-secondary btn-xs" onclick="openSnoozeModal('${p.id}')">ערוך / דחה</button>
+        <div style="display:flex; gap:5px; align-items:center;">
+          <button type="button" class="btn-secondary btn-xs" title="הוסף ליומן Google או ליומן הטלפון" onclick="addToCalendar('${p.id}')">📅 ליומן</button>
+          <button type="button" class="btn-secondary btn-xs" onclick="openSnoozeModal('${p.id}')">ערוך / דחה</button>
+        </div>
       </div>
     `).join('');
   }
@@ -1513,6 +1517,51 @@
     renderTodayPlanBanner();
     renderPlannedTestsList();
   }
+  function addToCalendar(id) {
+    const p = (state.plannedTests || []).find(x => x.id === id);
+    if (!p) return;
+    const title = `מבדק חנ"ג: כיתה ${p.className} — ${p.testName}`;
+    const details = `מבדק מתוכנן באפליקציית מדידה\nכיתה: ${p.className}\nמבדק: ${p.testName}`;
+    const [y, m, d] = p.date.split('-').map(Number);
+    const [hh, mm] = (p.time || '09:00').split(':').map(Number);
+    const startDt = new Date(y, m - 1, d, hh, mm, 0);
+    const endDt = new Date(startDt.getTime() + 45 * 60000); // 45 דקות שיעור
+    const pad = n => String(n).padStart(2, '0');
+    const fmtLocal = (dt) => `${dt.getFullYear()}${pad(dt.getMonth()+1)}${pad(dt.getDate())}T${pad(dt.getHours())}${pad(dt.getMinutes())}00`;
+
+    // אייפון/אייפד: הורדת קובץ .ics שפותח ישר את אפליקציית היומן המובנית של הטלפון
+    const isIOSDevice = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    if (isIOSDevice) {
+      const ics = [
+        'BEGIN:VCALENDAR',
+        'VERSION:2.0',
+        'PRODID:-//Medida//PE App//HE',
+        'BEGIN:VEVENT',
+        `UID:${p.id}@medida`,
+        `DTSTAMP:${fmtLocal(new Date())}`,
+        `DTSTART:${fmtLocal(startDt)}`,
+        `DTEND:${fmtLocal(endDt)}`,
+        `SUMMARY:${title}`,
+        `DESCRIPTION:${details.replace(/\n/g, '\\n')}`,
+        'END:VEVENT',
+        'END:VCALENDAR'
+      ].join('\r\n');
+      const blob = new Blob([ics], { type: 'text/calendar;charset=utf-8' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `medida_${p.date}.ics`;
+      a.click();
+      return;
+    }
+
+    // אנדרואיד / מחשב: פתיחת Google Calendar ישירות עם כל הפרטים ממולאים
+    const gcalUrl = `https://calendar.google.com/calendar/render?action=TEMPLATE` +
+      `&text=${encodeURIComponent(title)}` +
+      `&dates=${fmtLocal(startDt)}/${fmtLocal(endDt)}` +
+      `&details=${encodeURIComponent(details)}`;
+    window.open(gcalUrl, '_blank');
+  }
+
   function openSnoozeModal(id) {
     const plan = (state.plannedTests || []).find(p => p.id === id);
     if (!plan) return;
