@@ -648,20 +648,54 @@
   </div>
 </div>
 
-<!-- חלון דחיית מבדק -->
+<!-- חלון עריכה ודחיית מבדק מתוכנן -->
 <div id="modal-snooze" class="modal-backdrop">
   <div class="modal">
-    <h3 style="margin-bottom:8px;">↻ דחיית מבדק</h3>
-    <p class="muted" id="snooze-label" style="font-size:13.5px; margin-bottom:12px;"></p>
+    <h3 style="margin-bottom:8px;">✎ עריכה / דחיית מבדק</h3>
+    <p class="muted" id="snooze-label" style="font-size:13px; margin-bottom:10px;"></p>
     <div class="snooze-quick-row">
-      <button type="button" onclick="quickSnooze(1)">מחר</button>
-      <button type="button" onclick="quickSnooze(7)">עוד שבוע</button>
+      <button type="button" onclick="quickSnooze(1)">↻ דחה למחר</button>
+      <button type="button" onclick="quickSnooze(7)">↻ דחה לשבוע הבא</button>
     </div>
-    <div class="row" style="margin-bottom:12px;">
-      <input type="date" id="snooze-date-input" />
-      <input type="time" id="snooze-time-input" />
+    <div class="row" style="margin-bottom:8px;">
+      <div>
+        <label style="margin-top:0;">תאריך</label>
+        <input type="date" id="snooze-date-input" />
+      </div>
+      <div>
+        <label style="margin-top:0;">שעה</label>
+        <input type="time" id="snooze-time-input" />
+      </div>
     </div>
-    <button type="button" class="btn-primary" onclick="applyCustomSnooze()" style="margin-bottom:8px;">שמור תאריך חדש</button>
+    <label>כיתה</label>
+    <select id="snooze-class-input" style="margin-bottom:8px;"></select>
+    <label>סוג מבדק</label>
+    <select id="snooze-metric-input" style="margin-bottom:8px;" onchange="onSnoozeMetricChange()">
+      <option value="run_2000">ריצת 2000 מ' (ד:ש)</option>
+      <option value="run_1000_m">ריצת 1000 מ' - בנים</option>
+      <option value="run_400_m">ריצת 400 מ' - בנים</option>
+      <option value="run_200_m">ריצת 200 מ' - בנים</option>
+      <option value="run_1500_f">ריצת 1500 מ' - בנות ז'-ט'</option>
+      <option value="walk_2000_f">הליכה 2000 מ' - בנות חט"ע</option>
+      <option value="sit_ups">בטן (כמות)</option>
+      <option value="pull_ups">מתח</option>
+      <option value="cubes">קוביות (שניות)</option>
+      <option value="long_jump">קפיצה למרחק</option>
+      <option value="plank">בטן סטטי על האמות</option>
+      <option value="push_ups_f">שכיבות סמיכה - בנות</option>
+      <option value="rope_f">קפיצה בדלגית - בנות</option>
+      <option value="cooper_f">קופר - בנות</option>
+      <option value="beeps_f">ביפים 16 מ' - בנות</option>
+      <option value="custom_timed">מבדק זמן והקפות כללי</option>
+      <option value="custom_untimed">מבדק ידני כללי</option>
+    </select>
+    <label>שם תצוגה למבדק</label>
+    <input id="snooze-name-input" placeholder="למשל: ריצת 2000 מחצית א'" style="margin-bottom:8px;" />
+    <div id="snooze-target-wrap" style="display:block; margin-bottom:12px;">
+      <label>מספר הקפות יעד</label>
+      <input id="snooze-target-input" type="number" min="1" value="5" />
+    </div>
+    <button type="button" class="btn-primary" onclick="applyCustomSnooze()" style="margin-bottom:8px;">שמור שינויים</button>
     <button type="button" class="btn-secondary btn-danger" style="width:100%; margin-bottom:8px;" onclick="deleteCurrentSnoozePlan()">מחק מבדק מתוכנן</button>
     <button type="button" class="btn-secondary" style="width:100%;" onclick="closeModal('modal-snooze')">ביטול</button>
   </div>
@@ -1577,13 +1611,26 @@
     window.open(gcalUrl, '_blank');
   }
 
+  function onSnoozeMetricChange() {
+    const m = document.getElementById('snooze-metric-input')?.value;
+    const wrap = document.getElementById('snooze-target-wrap');
+    if (wrap) wrap.style.display = TIMED_METRICS.has(m) ? 'block' : 'none';
+  }
   function openSnoozeModal(id) {
     const plan = (state.plannedTests || []).find(p => p.id === id);
     if (!plan) return;
     activeSnoozeId = id;
-    document.getElementById('snooze-label').textContent = `כיתה ${plan.className} — ${plan.testName} (${formatDateHe(plan.date)} ${plan.time || ''})`;
+    document.getElementById('snooze-label').textContent = `עורכים: כיתה ${plan.className} — ${plan.testName}`;
     document.getElementById('snooze-date-input').value = plan.date;
     document.getElementById('snooze-time-input').value = plan.time || '09:00';
+    populateGroupedClassSelect('snooze-class-input');
+    const clsSel = document.getElementById('snooze-class-input');
+    if (clsSel && state.classes[plan.className]) clsSel.value = plan.className;
+    const metricSel = document.getElementById('snooze-metric-input');
+    if (metricSel && metricSel.querySelector(`option[value="${plan.metric}"]`)) metricSel.value = plan.metric;
+    document.getElementById('snooze-name-input').value = plan.testName || '';
+    document.getElementById('snooze-target-input').value = plan.targetLaps || 5;
+    onSnoozeMetricChange();
     document.getElementById('modal-snooze').classList.add('open');
   }
   function quickSnooze(daysToAdd) {
@@ -1604,6 +1651,13 @@
     if (!p) return;
     p.date = document.getElementById('snooze-date-input').value || p.date;
     p.time = document.getElementById('snooze-time-input').value || p.time;
+    const clsVal = document.getElementById('snooze-class-input').value;
+    if (clsVal) p.className = clsVal;
+    const metricSel = document.getElementById('snooze-metric-input');
+    if (metricSel) p.metric = metricSel.value;
+    const customName = (document.getElementById('snooze-name-input').value || '').trim();
+    p.testName = customName || (metricSel ? metricSel.options[metricSel.selectedIndex].text : p.testName);
+    p.targetLaps = parseInt(document.getElementById('snooze-target-input').value) || 5;
     persist();
     renderPlanCountBadge();
     renderTodayPlanBanner();
